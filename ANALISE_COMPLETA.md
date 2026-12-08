@@ -1,7 +1,7 @@
 # ANÁLISE COMPLETA — Porteiro Inteligente 2026
 
 Proprietário: Gledson Cristi Ribeiro dos Santos (Família Venâncio)
-Versão revisada: 2026-11-16
+Versão revisada: 2026-12-08 (atualização pós-testes)
 Escopo: código-fonte, backend, testes automatizados, CI e distribuição
 
 ---
@@ -26,7 +26,7 @@ sem segredo simétrico no APK.
 ### Conclusão executada
 - `./gradlew` não rodou (sem Android SDK/gradle daemon neste ambiente); apenas código e
   testes backend foram verificados na máquina.
-- Backend: `npm test` em `backend/` → **13 pass, 1 skip, 0 fail** (detalhes em seção 4).
+- Backend: `npm test` em `backend/` → **19 pass, 0 skip, 0 fail** (detalhes em seção 4).
 
 ---
 
@@ -115,45 +115,48 @@ de implementação.
   restauração de backup, neutralização de fórmulas CSV, fluxos QR/WhatsApp.
 - **Android (instrumentados)**: migrações Room (6→7, 7→9, 6→9 com `MigrationTestHelper`),
   `AuthRepository` (login/logout/exclusão), UI Compose + Espresso.
-- **Backend**: `npm test` → 14 testes, 13 pass, 1 skip, 0 fail.
+- **Backend**: `npm test` → 19 testes, 19 pass, 0 fail, 0 skip (server 7, integração 10, rate limit 2).
 
 ### 4.2 Resultado executado (`backend/`)
-```
-✔ health reflects actual local database availability
-✔ health reports unavailable when SQLite cannot be loaded
-✔ legacy scan never falls back to an enumerable owner ID
-✔ protected API routes require a bearer token
-✔ vercel configuration rejects an ephemeral SQLite path
-✔ login uses the same response for unknown user and wrong password (SKIP)
-✔ in-memory SQLite is not treated as persistent on Vercel
-✔ QR v2 - Decodifica envelope híbrido RSA/AES e exibe link do WhatsApp (26ms)
-✔ QR v2 - Exibe mensagem de ausência quando morador está offline (5ms)
-✔ QR v2 - Ignora modo offline quando offlineUntil está expirado (4ms)
-✔ QR v2 - Protege contra XSS fazendo escape do nome e mensagem (4ms)
-✔ QR v2 - Rejeita payload com ID externo divergente do JSON cifrado (5ms)
-✔ QR v2 - Rejeita payload com dados corrompidos (5ms)
-✔ Segurança - Rotas protegidas recusam acesso sem token Bearer (4ms)
-```
-⚠️ O teste de login foi **pulado** porque `better-sqlite3` não tem a biblioteca nativa
-(`build/better_sqlite3.node`) disponível no ambiente de teste — não é um defeito de código.
-O checkout de banco (`databaseStatus`) detecta corretamente e responde 503; a suíte de
-unidade/integração futura (em um CI com `better-sqlite3` compilado) deve incluir os testes
-de CRUD de moradores/visitas e registration/login integrados.
 
-### 4.3 Gapes documentados
-- Migrações do Room **não são testadas em JVM** (testes instrumentados cruzam, mas não há
-  `MigrationTestHelper`/schemas históricos versionados).
-- Payload gerado pelo app Android **não é comparado diretamente com a chave privada** do
-  backend; o envelope é gerado em Node nos testes e `OfflineCryptoHelper` em Kotlin com
-  chave pública de teste. Pouco provável ser um risco de criptografia (fórmula idêntica
-  e padronizada), mas não é um round-trip fechado no corpus de testes.
-- `BackupManagerTest` usa criptografia identidade (mock); valida fluxo de importação, não o
-  formato criptográfico em dispositivo real.
-- Sem testes de ownership/CRUD completos no backend (create/update/delete de moradores e
-  visitas por usuário).
-- Faltam testes instrumentados de UI para navegação e seletor de arquivos, e de logout/
-  exclusão de conta no `AuthRepository` em JVM.
+```
+npm test
+→ 19/19 pass, 0 fail, 0 skip
+```
 
+Composição: `server.test.js` 7, `integration.test.js` 10 e `rateLimit.test.js` 2.
+
+Entre os 10 de integração, os mais relevantes para esta revisão:
+- envelope QR v2 gerado pelo `OfflineCryptoHelper.kt` (fixture em `backend/testdata/`)
+  decifrado e renderizado pelo backend via HTTP;
+- rejeição de envelope Kotlin adulterado;
+- CRUD e ownership entre dois usuários (leitura, PUT/DELETE de owner, criação,
+  movimentação e deleção de visita, 404/403 e cascata ao excluir owner).
+
+Antes, `better-sqlite3` não tinha o binário nativo neste ambiente e o teste de login
+era pulado. Após `npm rebuild better-sqlite3`, o teste de login passa: é dependência
+de build, não falha de código.
+
+### 4.3 Gaps documentados
+
+- Migrações do Room: há `AppDatabaseMigrationTest` com `MigrationTestHelper` (6→7, 7→9
+  e 6→9), mas estão em `androidTest` — executam em emulator/dispositivo, não no
+  `testDebugUnitTest` nem no CI. A cobertura de código existe; a execução automatizada
+  continua pendente.
+- Round-trip QR: o fixture é gerado pela classe Kotlin real e o Node decifra via HTTP,
+  validando OAEP SHA-256/MGF1-SHA256, AES-256-GCM, posição da tag, ID e os casos
+  online/offline/expirado. O par de chaves é descartável (`testOnly`); a correspondência
+  com a `QR_PRIVATE_KEY` de produção e o comportamento em dispositivo/Keystore continuam
+  sendo verificação de deploy e operação.
+- `BackupManagerTest` ainda usa criptografia identidade (mock): valida fluxo de importação,
+  não o formato criptográfico em dispositivo real.
+- Ownership/CRUD: coberto para owners e visitas (leitura, criação, atualização,
+  movimentação entre owners do mesmo usuário, tentativa cruzada com 404/403 e cascata na
+  exclusão). Faltam validação de limites de campo e cenários de conta/exclusão em massa.
+- Rate limit: cobre a chave por IP e o default da Vercel; o estado continua em memória por
+  instância, sem Redis/WAF.
+- Faltam testes instrumentados de UI (navegação e seletor de arquivos) e de
+  logout/exclusão de conta do `AuthRepository` em JVM.
 ---
 
 ## 5. Operações e deploy
@@ -165,45 +168,49 @@ de CRUD de moradores/visitas e registration/login integrados.
 - `.vercelignore` impede app/backend/*.db e assets em deploy; o `vercel.json` redireciona
   `/PorteiroInteligente.apk` e reescreve `/api` e `/scan` para `/api/index`.
 - Release automática em tags `v*`: `a816102 ci: publicar release automaticamente em tags v*`.
-- Building assinado: `SIGNING.md` descreve keystore + `play-account-key.json` (Play Store),
+- Build assinado: `SIGNING.md` descreve keystore + `play-account-key.json` (Play Store),
   GitHub Actions com secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`,
   `KEY_ALIAS`.
 
 ### Conveniências vs dados
-- `.gitignore` cobre `ANALISE_*.md` (assegura que documentos de análise não entram no repo
-  — consistente com a regra de não versionar dados/secretos).
+- `ANALISE_*.md` **estão versionados** (adicionados em `6686505`); não há regra no
+  `.gitignore` para eles. A afirmação anterior de que eram ignoradas estava errada. Não
+  contêm segredos, mas a documentação de processo estava incorreta.
 - `backend/*.db` e `*.jks`, `*.keystore`, `app/play-account-key.json` não versionados.
 - `local.properties.template` existe como guia.
 
 ---
 
-## 6. Gapes e planos de ação
+## 6. Gaps e planos de ação
 
-Ordenados por impacto:
+Ordenados por impacto (status atual após esta rodada):
 
-| # | Gape | Prioridade | O que fazer |
-|---|------|-----------|-------------|
-| 1 | Rate limit em memória, não distribuído | Média | Adicionar `express-rate-limit`/Redis ou WAF de gateway. |
-| 2 | Payload Android×backend não testado em round-trip fechado | Baixa | Acrescentar um teste intersistema: app gera QR v2, backend decifra com `QR_PRIVATE_KEY` e compara com payload esperado. |
-| 3 | Tests instrumentados de UI (navegação, seletor de arquivos) | Média | Cobertura Compose Test/ESPRESSO para os fluxos faltantes. |
-| 4 | Migrações Room não cobertas por `MigrationTestHelper` | Média | Versionar schemas no `app/schemas` e gerar testes de migração 6→7→9. |
-| 5 | `BackupManagerTest` usa mock (identidade) | Baixa | Teste de restauração com AES-GCM real (chave derivada da senha) em JVM. |
-| 6 | `better-sqlite3` nativo não compilado no CI | Baixa (operacional) | Garantir `node-gyp`/build tools no workflow; o login do backend só pode rodar então. |
-| 7 | Limpeza de `LEGACY_QR_KEY` e `LEGACY_ENCRYPTION_KEY` após reemitir | Alta (pós-migração) | Checklist de liberação: reemitir QRs, remover chaves, reinstalar app no cliente. |
-| 8 | Inconsistência de documentação (README “Android 8.0 a 15” vs minSdk 23 = Android 6.0) | Baixa | Corrigir o pill “Android 8.0” para “Android 6.0” e atualizar o “Android 8.0 a 15” (se maior compatibilidade for declarada). |
-| 9 | Sem “logout” explícito no menu de perfil do PWA | Baixa | Adicionar ação de logout/limpeza de sessão no PWA clássico para igualar o app. |
-
+| # | Gap | Prioridade | Status | O que fazer |
+|---|-----|-----------|--------|-----------|
+| 1 | Rate limit em memória, não distribuído | Média | Parcial: `TRUST_PROXY=1` na Vercel por padrão, limites configuráveis e testes de por IP | Limite na borda/Redis com mais de uma instância ou CDN na frente. |
+| 2 | Payload Android×backend | Baixa | Resolvido no codec: fixture do Kotlin decifrado pelo Node via HTTP | Validar o par de chaves de produção no deploy e rodar em dispositivo real. |
+| 3 | Tests instrumentados de UI | Média | Aberto | Compose Test/Espresso para navegação e seletor de arquivos. |
+| 4 | Migrações Room | Média | Parcial: `MigrationTestHelper` cobre 6→7/7→9/6→9, mas roda só em emulator | Executar os testes instrumentados no CI (emulator/device farm). |
+| 5 | `BackupManagerTest` usa mock | Baixa | Aberto | Teste de restauração com AES-GCM real em JVM. |
+| 6 | `better-sqlite3` nativo | Baixa (operacional) | Build local reconstruído; suíte 19/19 | Garantir prebuild/compile no pipeline de deploy do backend. |
+| 7 | Limpeza de `LEGACY_QR_KEY` após reemitir | Alta (pós-migração) | Aberto (operacional) | Checklist de release: reemitir QRs, remover a chave, reinstalar no cliente. |
+| 8 | Docs de versão do Android | Baixa | Resolvido em `6686505` (index.html); README já declarava 6.0 | Manter alinhado ao `minSdk 23`. |
+| 9 | Sem logout explícito no PWA | Baixa | Aberto | Ação de logout/limpeza de sessão no PWA clássico. |
+| 10 | Documentação incorreta sobre `.gitignore`/`ANALISE_*` | Baixa | Corrigido nesta atualização | Revisar os três `ANALISE_*` a cada mudança de teste. |
 ---
 
 ## 7. Verificação real executada
 
-- Backend `/api` suíte unitária+integração: **13/14 pass, 1 skip, 0 fail**. O skip é por
-  falta de `better-sqlite3` nativo (`build/better_sqlite3.node` não encontrado), não por
-  falha no código. Tudo o mais passa, incluindo criptografia de QR v2, XSS, integrity,
-  rate limit e 503 corretos.
-- Android: não foi possível compilar (falta Android SDK/JDK configurado na máquina).
-  Documentos `ANALISE_SEGURANCA.md` e `ANALISE_TESTES.md` já regem o estado das análises
-  de segurança e testes; esta é a síntese unificada delas.
+- Backend: **19/19 pass, 0 fail, 0 skip**. A suíte inclui os 10 testes de integração
+  (QR v2, XSS, tamper, CRUD/ownership) e 2 de rate limit. O teste de login agora roda
+  depois de reconstruir o binário nativo do `better-sqlite3`.
+- QR Kotlin→Node: o fixture foi gerado pela classe `OfflineCryptoHelper.kt` real
+  (kotlinc 2.4.0) e o backend o decifra via HTTP, cobrindo online, offline ativa,
+  offline expirada e adulteração. A chave é descartável e marcada `testOnly`; o par de
+  produção não é testado aqui.
+- Android: não compilei (sem Android SDK/JDK configurado). Os testes de migração são
+  instrumentados e não executados neste ambiente; os 92 `@Test` de JVM também não foram
+  executados aqui.
 
 ---
 

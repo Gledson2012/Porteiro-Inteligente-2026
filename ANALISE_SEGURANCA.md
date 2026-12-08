@@ -12,6 +12,21 @@
 - QR Codes legados sem payload criptográfico válido não são mais resolvidos por ID enumerável.
 - O menu Ajustes oferece exclusão da conta, moradores e visitas locais.
 
+## Verificação executada (2026-12-08)
+
+- `npm test`: **19/19 pass, 0 fail, 0 skip** (com `better-sqlite3` nativo reconstruído).
+- Novo teste de integração de CRUD/ownership: dois usuários, três owners e uma visita; valida
+  leitura isolada, 404 em PUT/DELETE alheios, 403 ao criar visita para owner alheio,
+  movimentação entre owners do mesmo usuário, 403 ao mover para owner de outro usuário e
+  cascata ao excluir owner.
+- Fixture QR gerado pela classe Kotlin real e decifrado pelo backend via HTTP: online,
+  offline ativa, offline expirada e adulteração. O par é descartável (`testOnly`).
+- Rate limit: `TRUST_PROXY` passa a valer 1 na Vercel por padrão; testes de cota por IP e de
+  cliente independente. A borda da Vercel sobrescreve XFF; atrás de outra CDN, o IP pode ser
+  o do proxy.
+- Riscos residuais: estado em memória por instância (sem Redis/WAF), JWT sem revogação,
+  `LEGACY_QR_KEY` e verificação do par de chaves de produção (fora do alcance dos testes locais).
+
 ## Compatibilidade legada
 
 QR Codes AES emitidos por versões antigas podem ser lidos pelo backend somente quando `LEGACY_QR_KEY` estiver configurada. Essa chave é de migração e não deve ser usada para novos QR Codes; depois de reemitir os códigos, remova-a do ambiente.
@@ -41,3 +56,5 @@ QR Codes AES emitidos por versões antigas podem ser lidos pelo backend somente 
 - [x] Escape de HTML no `/scan`
 - [x] CORS e headers de segurança
 - [x] Exclusão local de dados
+- [x] Testes automatizados de ownership/CRUD no backend
+- [x] Fixture intercâmbio QR Kotlin↔Node (codec)

@@ -31,19 +31,19 @@ Eles verificam:
 
 ## Lacunas conhecidas
 
-- **Migrações do Room não são testadas.** O banco está na versão 9 com migrações 6→7, 7→8 e 8→9,
-  mas não há `MigrationTestHelper` nem todos os schemas históricos versionados.
-- **O payload real gerado pelo app não é testado contra a chave privada do backend.** Os testes de
-  integração do backend geram o envelope com Node.js; o `OfflineCryptoHelper` do Android é testado
-  separadamente com uma chave pública de teste.
-- **`OfflineCryptoHelper.decryptOwnerData` retorna `null` em produção.** Os testes do scanner cobrem
-  o caminho real (encaminhar o payload ao backend ou usar o cadastro local cujo `qrCodePayload`
-  coincide), não uma decifragem local que o app não implementa.
+- **Migrações do Room têm teste, mas não executam no CI.** `AppDatabaseMigrationTest` usa
+  `MigrationTestHelper` e cobre 6→7, 7→9 e 6→9, mas está em `androidTest`: roda em
+  emulator/dispositivo, não em `testDebugUnitTest`. Falta um job de CI com emulator.
+- **O codec QR está validado entre Kotlin e Node, mas não a chave de produção.** O fixture
+  `backend/testdata/qr-v2-kotlin-fixture.json` foi gerado pela classe Kotlin real e o Node
+  decifra via HTTP; usa um par descartável marcado `testOnly`. Falta verificar no deploy se a
+  chave pública embarcada corresponde à `QR_PRIVATE_KEY` e testar o Keystore em dispositivo real.
 - **`BackupManagerTest` usa criptografia identidade (mock).** Ele valida o fluxo de importação, não o
   formato criptográfico completo em um dispositivo real.
-- **Sem testes de ownership/CRUD completos no backend** (criação, atualização e exclusão de moradores
-  e visitas por usuário).
-- Ainda faltam testes de migração da senha legada, logout e exclusão da conta do `AuthRepository` em
+- **Validação de campos/limites e ciclos de conta.** O novo teste cobre ownership/CRUD básico
+  (incluindo movimentação de visita e cascata), mas não valida limites de tamanho/status inválido
+  nem exclusão em massa/conta.
+- Ainda faltam testes de migração da senha legada, logout e exclusão de conta do `AuthRepository` em
   JVM (já existem testes instrumentados em androidTest).
 - Ainda faltam testes Compose/instrumentados de UI para navegação e seletor de arquivos.
 
@@ -55,3 +55,13 @@ Eles verificam:
 - [x] Geração e pareamento de chaves RSA de ambiente local em `.env.local` e `OfflineCryptoHelper.kt`.
 - [x] Teste de neutralização de fórmulas no relatório CSV.
 - [x] Teste de resposta uniforme de login no backend.
+
+## Concluído nesta rodada (2026-12-08)
+
+- [x] Backend: 19/19 testes, 0 skip, com `better-sqlite3` nativo reconstruído.
+- [x] Teste de integração de CRUD/ownership com dois usuários, três owners e uma visita,
+      incluindo 404/403 cruzados e cascata ao excluir owner.
+- [x] Fixture QR v2 gerado pela classe Kotlin real e decifrado pelo backend via HTTP,
+      cobrindo online, offline ativa, offline expirada e adulteração.
+- [x] Testes de rate limit: cota por IP e confiança padrão do proxy na Vercel.
+- [x] Documentação corrigida (migrações, round-trip e `.gitignore`/versão do Android).

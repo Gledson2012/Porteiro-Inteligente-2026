@@ -1,0 +1,41 @@
+{
+  "testOnly": true,
+  "warning": "Chave descartavel apenas para testes de integracao. Nunca usar em producao.",
+  "generatedBy": "OfflineCryptoHelper.encryptOwnerData (Kotlin 2.4.0, app/src/main/java/br/com/porteirointeligente/util/OfflineCryptoHelper.kt)",
+  "algorithm": "RSA-OAEP-SHA256/MGF1-SHA256 + AES-256-GCM",
+  "privateKeyPem": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDEVGJBLtS55zW8\nn91ZGEDN18vAw1opruc6HAA91RTg0A07r7brgoKesEeLb7a/LorISOJC1GJ0xXAr\n7WdEa4WoYOSH4Bnrej8hFVv9JUn8ZweS/EbKGZSliCT4V0f53zvP4D6EB8USTVPQ\nTVMqodI/hkC8b4Q7Zd7Mmm8PXBvSwbxWR7BBZ4JqZqw6+Z6XGVD8gzIRc36yhZ6w\n4HVoQ1OsT/4boAuqctzhjxGNuahMpsZezzt2P4/OqkT0f5NoCQh6h7UX/TfKVM6U\nZrIpXncg4ng2tEzz5M07Gyfwrpntqq66tHC2DyDf2NDLCsZVX0FYa5NFAb3Kli6S\nYLrxs3AjAgMBAAECggEAMUA7778oRUSPsfRmqjmP1DOM3RwEi81hGy44D0rbdHQs\nxarUV+tDCj0NjZimPvqVfR3viLVPx5xaAeMJ01unyXAZFE7vIafmm02I6I3IrCVK\nfKCFv6BALnBjWdtHZpMOJZ1LAYMTeH5mhqxHLzwuCpqKtdrB0MbC6A/byX4hSrK3\nWbUr3oyakmHpjKe3+Ig7EX3eEKx28Tcc+hnla1oRkBNP48YZxCMeZxf+umLpz+cW\nRSFhXzZ3+QvxhGei/GIv7MESizLYkg4gWCBRX098OyyXOb5/QctAN6tHUo0AFeHV\nz5laMsxesqAtNXuQSuL9EpydXeqfK2Iq3XXKbi5OSQKBgQDxjTWgBlm2CHhOZfDh\nqk/aLxj7YK949Dcx+N/W/rbcLZR972D2INSJyc9+KTJhUVyoHpIDz5plUheWsLxQ\nF8qjXUHIDZL1A7i8DNiJaI9L6lRFfN75fyWDjQktBe/P7eApLvUNNNJ/0FVPHeqv\nhkeo5aAVHEntiMSBDx3HS2LL6wKBgQDQErT4G3fKU8znpRn7Ms7XpwZcnR8+v0Nb\nuCb+c8V9ftvjuAW6A3c3dUtmqnzzTeWYTZ7Nff2xlz15OzA3kIjyERK1EL8cyonR\nDFpGj/rYfPLEV/DbJcr1VNrBs+/iHPkTrInJonkDxGRT3O7LOgQT13Xf1F5S6nN1\nsgcK+dX2qQKBgCzb56iXZVO8EPOmVOzj3z6K3p3Yn93bpOB/8roPxc/wGxKkQSKU\niEQqmYE5j2SpYobKXp2ckXTdoQnYOrC5KmXabNwFQVSFY2pxDEnAhFQ56XqaLSKy\nrTnYGGsnHhlEeQvM76+LLsiT3TP7P1lnm6lPM8KX5VbavnulXgdkBa4PAoGBAMfA\nbcOSexneAWSQ97RUPoaBbnYS0SAn9b5jt+unsPydgPPIgpblJNo03MIfAf2B1ty0\nB7Q3NAn9q6Jq1AtD0nSxN0hkX1SAjHYIadI7/xE+QsGDu1JnocSMRcaXu79TGTtt\n9ImCVLLtI3PvMcAgXjG+MwdClZr8QQPIeUJsPqChAoGBAKouC80rfCejd9fJaYGQ\nL56Hp8U5M2lMqHA1/GkgCITfXXBdYGhpqUkV/5SHOE7upNnICSqDQGtOZlIztX+H\nEapEi5GrsCviC0oYD51svoKSvdvA1GBiAefBMNe9ht+PX4bMsmOaWqjYjLZgnZpH\n20Ne2/aI6salH1BLFLCf+6uc\n-----END PRIVATE KEY-----\n",
+  "publicKeyDerBase64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxFRiQS7Uuec1vJ_dWRhAzdfLwMNaKa7nOhwAPdUU4NANO6-264KCnrBHi2-2vy6KyEjiQtRidMVwK-1nRGuFqGDkh-AZ63o_IRVb_SVJ_GcHkvxGyhmUpYgk-FdH-d87z-A-hAfFEk1T0E1TKqHSP4ZAvG-EO2XezJpvD1wb0sG8VkewQWeCamasOvmelxlQ_IMyEXN-soWesOB1aENTrE_-G6ALqnLc4Y8RjbmoTKbGXs87dj-PzqpE9H-TaAkIeoe1F_03ylTOlGayKV53IOJ4NrRM8-TNOxsn8K6Z7aquurRwtg8g39jQywrGVV9BWGuTRQG9ypYukmC68bNwIwIDAQAB",
+  "cases": [
+    {
+      "label": "online",
+      "ownerId": 42,
+      "phone": "11999998888",
+      "name": "Maria Oliveira",
+      "isOffline": false,
+      "offlineMessage": "",
+"offlineUntil": null,
+      "payload": "v2.42.KcCQ9TauQnHs9lYT2rJmQj6TMXBnxLO2zQ5V4fXQnHAloIR27YmM33MW4DuaT0xL-LQQkM40aI0tsSOQO9lAAx7_ID__I1Te5NBk-7JAvvvdzdbkB8k_GI8mvNDTkH8gYye0pz9smDy2A8a-egC5gQDfr-pqaAn1szIrHKNhjxe5fy665OnrjRM79ciCw1POv00EjKvn5dakkeL2plgjfPD-6A8Js-N81bpf4kIZerVZBJFNzUhvH7lPDRNB7NdnvW1gxc1uZw_YZw3rQoRpAY3jWcvek7jL5V56sZhwtZMCrjHh1J9NUTNfM0_kFQ9GG-2DHxIiRrWoNw0aUbWGmw.qHtCCQ1CQP0jPUiX.xKRIdqU6cEH0L7DFKhxHejbdyoWhm9cniUIZlDj2PUlViJi8_PrD6DagVeoQMbFE_gkV539bWR-Sn5E3oJoerJ14GezHZrxP5ezzWg"
+    },
+    {
+      "label": "offline-ativa",
+      "ownerId": 43,
+      "phone": "11988887777",
+      "name": "Joao Souza",
+      "isOffline": true,
+      "offlineMessage": "Deixar a encomenda na portaria",
+"offlineUntil": 4102444800000,
+      "payload": "v2.43.piUCILaNXHgFce-AZoffu_D6Coi6H_Dy8P6ZGxrMzN0b11ass9xDLkLr02ZPsInD4fLyFUmhDXcuBKvySYEv0XpZgppwEK1qUtQESmgsLwfG3cLQxHETSbZqxXY6VwuexnXDW7CQQizPUkRXzu8P347PvBGAAlPvfv0rU7bH5qEXKC3RHNGkb_6p501r7cDvdSYeakQyF4DK3oNE0v2Kl6lr3yQvNZRbjtZuk98k_yUitoeCji2c-wSRejT4sAAj0VZNJudMCluVCJjcHU7O-isYJwbpmFBu31yM202n8MVYfGdq9HHxHITCiyM0nTph5DIrvUrNXF_QGi0ERA6HNA.6zHTfhPChS6QsSYJ.B937PoCMCS70rYNtFmzjzzUrO_BiXdjZcxLfAJ06ieYHp-qgMUTMaXsMIFY4S-xaTPJOJEknSVpzwdXAyZIKui_6qztVZW0h2Ct1kvQFx91okKdYXmRHEmZXAnsgsW0DI0STsv6Gbgu_oWQQIOFXQAAChqEyz2yA"
+    },
+    {
+      "label": "offline-expirada",
+      "ownerId": 44,
+      "phone": "11977776666",
+      "name": "Carlos Lima",
+      "isOffline": true,
+      "offlineMessage": "Mensagem que deve expirar",
+"offlineUntil": 1000000000000,
+      "payload": "v2.44.vafmoS9Zla9vPU-BNhOtW01ufY0H483PPFGzaN7FlTxV8oRS210tlJbBpp85WuUiDTRmoXbJjJ7K1xVX2PwWWTA0nfElTzjOjx78I3VVJZ_uNniwm-5-VDafeaeJca5LrzgjVa5x7YHDY3ZvCRR_OSoIQKqvL2c8Y7Dr9_Ke2PVIYuEVHYXZgzmwdVetNj6EDn4QX5XwADNCUgwj-9gFgvp5hOY8y4bJIEow1emHdHfgKyN52yWPrNbcGh5tOzUtRGdg5eT0FxwuGlrXv5P8uHkEJmL3Rk0gEcBb2e7AwSlAe0RhwQVgujyd4HbyY7c2JL9_28N6XtsittmZTPxETQ.9D9R4XGU3XXIJJn3.U3QV999u8zWWiL8bOEpFQb42shA_Y17N1zp_2UW_oDlK1Fh_r6RRu3b98b2XIEo4sTUZD8BRFHHElNnPdWHlKmACr9rD8GRcbm3oFTCPJW2GzGuTvHHo5g6-VOZ-04ubmWhhbje75-kfih8Lg4aIb5VfX7I"
+    }
+  ]
+}
+

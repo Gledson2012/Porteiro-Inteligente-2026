@@ -189,7 +189,10 @@ if (!SECRET_KEY) {
 // Só confie em X-Forwarded-For quando a aplicação estiver atrás de um proxy
 // controlado (Vercel, por exemplo). Sem isso, um cliente poderia forjar o IP
 // usado pelo rate limit.
-const TRUST_PROXY = process.env.TRUST_PROXY;
+// Na Vercel a função é atrás de um proxy único; sem confiar no X-Forwarded-For
+// todas as tentativas caem no IP do edge e a cota fica global. O operador pode
+// desligar isso explicitamente com TRUST_PROXY=false.
+const TRUST_PROXY = process.env.TRUST_PROXY ?? (process.env.VERCEL ? '1' : '');
 if (TRUST_PROXY === 'true') {
   app.set('trust proxy', 1);
 } else if (TRUST_PROXY && /^\d+$/.test(TRUST_PROXY)) {
@@ -230,10 +233,17 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '100kb', strict: true }));
 
+function positiveIntEnv(name, fallback) {
+  const parsed = Number.parseInt(process.env[name] ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 const authAttempts = new Map();
 const scanAttempts = new Map();
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_TRACKED_IPS = 10_000;
+const AUTH_RATE_LIMIT_MAX = positiveIntEnv('AUTH_RATE_LIMIT_MAX', 10);
+const SCAN_RATE_LIMIT_MAX = positiveIntEnv('SCAN_RATE_LIMIT_MAX', 120);
 
 function cleanupRateLimitEntries(store, now) {
   for (const [key, entry] of store) {
@@ -268,12 +278,12 @@ function ipRateLimit(store, maxAttempts, message) {
 
 const authRateLimit = ipRateLimit(
   authAttempts,
-  10,
+  AUTH_RATE_LIMIT_MAX,
   'Muitas tentativas. Tente novamente mais tarde.'
 );
 const scanRateLimit = ipRateLimit(
   scanAttempts,
-  120,
+  SCAN_RATE_LIMIT_MAX,
   'Muitas leituras. Tente novamente mais tarde.'
 );
 
