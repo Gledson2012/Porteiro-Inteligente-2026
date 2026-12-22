@@ -15,7 +15,7 @@
     
     <!-- PWA Manifest & Mobile Web App Meta -->
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="theme-color" content="#FFB000">
+    <meta name="theme-color" content="#E0A43B">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Porteiro">
@@ -30,29 +30,29 @@
 
     <style>
         :root {
-            --bg-dark: #07090E;
-            --bg-surface: #0D111A;
-            --bg-surface-elevated: #131826;
-            --primary: #FFB000;
-            --primary-glow: rgba(255, 176, 0, 0.2);
-            --primary-dark: #D48C00;
-            --secondary: #6366F1;
-            --secondary-glow: rgba(99, 102, 241, 0.2);
-            --accent: #10B981;
-            --accent-glow: rgba(16, 185, 129, 0.2);
-            --accent-teal: #2DD4BF;
-            --danger: #EF4444;
-            --card-bg: rgba(255, 255, 255, 0.025);
-            --card-border: rgba(255, 255, 255, 0.07);
-            --card-border-hover: rgba(255, 176, 0, 0.35);
-            --text-main: #F8FAFC;
-            --text-muted: #94A3B8;
-            --text-dim: #64748B;
-            --radius-xl: 32px;
-            --radius-lg: 20px;
+            --bg-dark: #0E1116;
+            --bg-surface: #151A22;
+            --bg-surface-elevated: #1D2430;
+            --primary: #E0A43B;
+            --primary-glow: rgba(224, 164, 59, 0.16);
+            --primary-dark: #A87114;
+            --secondary: #72A9D8;
+            --secondary-glow: rgba(114, 169, 216, 0.12);
+            --accent: #2DBE88;
+            --accent-glow: rgba(45, 190, 136, 0.16);
+            --accent-teal: #2DBE88;
+            --danger: #E56B6F;
+            --card-bg: #151A22;
+            --card-border: #262E3C;
+            --card-border-hover: rgba(224, 164, 59, 0.45);
+            --text-main: #F2F4F7;
+            --text-muted: #96A2B4;
+            --text-dim: #6B7485;
+            --radius-xl: 24px;
+            --radius-lg: 18px;
             --radius-md: 14px;
-            --radius-sm: 8px;
-            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --radius-sm: 10px;
+            --transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         * {
@@ -69,12 +69,9 @@
             line-height: 1.6;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-            background-image: 
-                radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
-                radial-gradient(circle at 100% 50%, rgba(255, 176, 0, 0.05) 0%, transparent 40%),
-                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+            background-image:
+                radial-gradient(circle at 80% 0%, rgba(224, 164, 59, 0.06) 0%, transparent 45%),
+                radial-gradient(circle at 15% 40%, rgba(45, 190, 136, 0.04) 0%, transparent 40%);
         }
 
         h1, h2, h3, h4, h5, .font-heading {
@@ -89,13 +86,13 @@
             z-index: 10;
         }
 
-        /* Abstract Glow Orbs */
+        /* Subtle Ambient Accents */
         .orb {
             position: absolute;
             border-radius: 50%;
             filter: blur(140px);
             pointer-events: none;
-            opacity: 0.35;
+            opacity: 0.18;
             z-index: 1;
         }
         .orb-1 { top: -120px; right: -80px; width: 550px; height: 550px; background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%); }
@@ -2880,14 +2877,25 @@
             if (targetBtn) targetBtn.classList.add('active');
         }
 
+        function renderQrUnavailable(target) {
+            if (!target) return;
+            target.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:8px;text-align:center;font-size:10px;color:#475569;background:#f8fafc;border-radius:6px;">QR indisponível</div>`;
+        }
+
+        function formatBrazilWhatsAppPhone(rawPhone) {
+            const digits = String(rawPhone || '').replace(/\D/g, '');
+            if (!digits) return '';
+            return digits.length <= 11 ? `55${digits}` : digits;
+        }
+
         // Generate QR code for the phone simulator (Home & Profile screens)
         function renderPhoneQrCode() {
             const container = document.getElementById('phone-qr-container');
             const profileDisplay = document.getElementById('profile-qr-display');
 
-            const phone = appState.resident.phone.replace(/\D/g, '');
+            const phone = formatBrazilWhatsAppPhone(appState.resident.phone);
             const message = encodeURIComponent(`Olá ${appState.resident.name}, estou na portaria do ${appState.resident.condo} para entrega no Ap ${appState.resident.apt}.`);
-            const qrText = `https://wa.me/55${phone}?text=${message}`;
+            const qrText = `https://wa.me/${phone}?text=${message}`;
 
             if (container) {
                 container.innerHTML = '';
@@ -2902,10 +2910,10 @@
                             correctLevel: QRCode.CorrectLevel.M
                         });
                     } else {
-                        container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=48x48&data=${encodeURIComponent(qrText)}" alt="QR Code" width="48" height="48" />`;
+                        renderQrUnavailable(container);
                     }
                 } catch (e) {
-                    container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=48x48&data=${encodeURIComponent(qrText)}" alt="QR Code" width="48" height="48" />`;
+                    renderQrUnavailable(container);
                 }
             }
 
@@ -2922,10 +2930,10 @@
                             correctLevel: QRCode.CorrectLevel.M
                         });
                     } else {
-                        profileDisplay.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(qrText)}" alt="QR Code" width="120" height="120" />`;
+                        renderQrUnavailable(profileDisplay);
                     }
                 } catch (e) {
-                    profileDisplay.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(qrText)}" alt="QR Code" width="120" height="120" />`;
+                    renderQrUnavailable(profileDisplay);
                 }
             }
 
@@ -2984,9 +2992,9 @@
         }
 
         function copyQrCodeLink() {
-            const phone = appState.resident.phone.replace(/\D/g, '');
+            const phone = formatBrazilWhatsAppPhone(appState.resident.phone);
             const message = encodeURIComponent(`Olá ${appState.resident.name}, estou na portaria do ${appState.resident.condo} para entrega no Ap ${appState.resident.apt}.`);
-            const qrText = `https://wa.me/55${phone}?text=${message}`;
+            const qrText = `https://wa.me/${phone}?text=${message}`;
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(qrText).then(() => {
@@ -3021,12 +3029,12 @@
             if (!container) return;
             container.innerHTML = '';
 
-            const phone = (document.getElementById('gen-phone')?.value || "11999999999").replace(/\D/g, '');
+            const phone = formatBrazilWhatsAppPhone(document.getElementById('gen-phone')?.value || "11999999999");
             const name = document.getElementById('gen-name')?.value || "Morador";
             const condo = document.getElementById('gen-condo')?.value || "Condomínio";
             const unit = document.getElementById('gen-unit')?.value || "Apto";
             const message = encodeURIComponent(`Olá ${name}, estou na portaria do ${condo} para entrega no ${unit}.`);
-            const qrText = `https://wa.me/55${phone}?text=${message}`;
+            const qrText = `https://wa.me/${phone}?text=${message}`;
 
             try {
                 if (typeof QRCode !== 'undefined') {
@@ -3039,10 +3047,10 @@
                         correctLevel: QRCode.CorrectLevel.H
                     });
                 } else {
-                    container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrText)}" alt="QR Code" width="140" height="140" />`;
+                    renderQrUnavailable(container);
                 }
             } catch (e) {
-                container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrText)}" alt="QR Code" width="140" height="140" />`;
+                renderQrUnavailable(container);
             }
         }
 
@@ -3410,9 +3418,9 @@
             if (!modal || !target) return;
             target.innerHTML = '';
 
-            const phone = appState.resident.phone.replace(/\D/g, '');
+            const phone = formatBrazilWhatsAppPhone(appState.resident.phone);
             const message = encodeURIComponent(`Olá ${appState.resident.name}, estou na portaria do ${appState.resident.condo} para entrega no Ap ${appState.resident.apt}.`);
-            const qrText = `https://wa.me/55${phone}?text=${message}`;
+            const qrText = `https://wa.me/${phone}?text=${message}`;
 
             try {
                 if (typeof QRCode !== 'undefined') {
@@ -3425,10 +3433,10 @@
                         correctLevel: QRCode.CorrectLevel.H
                     });
                 } else {
-                    target.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrText)}" alt="QR Code" width="150" height="150" />`;
+                    renderQrUnavailable(target);
                 }
             } catch (e) {
-                target.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrText)}" alt="QR Code" width="150" height="150" />`;
+                renderQrUnavailable(target);
             }
             modal.style.display = 'flex';
         }
@@ -3473,9 +3481,9 @@
 
 
         function testWhatsAppClick() {
-            const cleanPhone = appState.resident.phone.replace(/\D/g, '');
+            const cleanPhone = formatBrazilWhatsAppPhone(appState.resident.phone);
             const msg = encodeURIComponent(`Olá ${appState.resident.name}, estou na portaria do ${appState.resident.condo} para entrega no Ap ${appState.resident.apt}.`);
-            window.open(`https://wa.me/55${cleanPhone}?text=${msg}`, '_blank');
+            window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank');
         }
 
         function updateMetrics() {

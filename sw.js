@@ -1,4 +1,4 @@
-const CACHE_NAME = 'porteiro-inteligente-v8';
+const CACHE_NAME = 'porteiro-inteligente-v10';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => caches.match('./index.html') || caches.match(event.request))
+        .catch(() => caches.match('./index.html').then((cached) => cached || caches.match(event.request)))
     );
     return;
   }

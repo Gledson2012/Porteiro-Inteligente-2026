@@ -1,16 +1,24 @@
 package br.com.porteirointeligente.ui.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.*
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -37,73 +45,81 @@ fun MainScreenNavGraph(
     onLogout: () -> Unit
 ) {
     val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    val showBottomBar = currentDestination?.let { dest ->
+        dest.hasRoute<Home>() ||
+            dest.hasRoute<History>() ||
+            dest.hasRoute<QrCodeDisplay>() ||
+            dest.hasRoute<Settings>()
+    } ?: true
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 0.dp
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(220)) + fadeIn(tween(180)),
+                exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(180)) + fadeOut(tween(140))
             ) {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
-
-                bottomNavItems.forEach { item ->
-                    val selected = when (item) {
-                        bottomNavItems[0] -> currentDestination?.hasRoute<Home>() == true
-                        bottomNavItems[1] -> currentDestination?.hasRoute<History>() == true
-                        bottomNavItems[2] -> currentDestination?.hasRoute<QrCodeDisplay>() == true
-                        bottomNavItems[3] -> currentDestination?.hasRoute<Settings>() == true
-                        else -> false
-                    }
-
-                    NavigationBarItem(
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        },
-                        selected = selected,
-                        onClick = {
-                            val startId = navController.graph.findStartDestination().id
-                            when (item) {
-                                bottomNavItems[0] -> navController.navigate(Home) {
-                                    popUpTo(startId) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                bottomNavItems[1] -> navController.navigate(History) {
-                                    popUpTo(startId) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                bottomNavItems[2] -> navController.navigate(QrCodeDisplay) {
-                                    popUpTo(startId) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                bottomNavItems[3] -> navController.navigate(Settings) {
-                                    popUpTo(startId) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                        )
+                Column {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        tonalElevation = 0.dp
+                    ) {
+                        bottomNavItems.forEachIndexed { index, item ->
+                            val selected = when (index) {
+                                0 -> currentDestination?.hasRoute<Home>() == true
+                                1 -> currentDestination?.hasRoute<History>() == true
+                                2 -> currentDestination?.hasRoute<QrCodeDisplay>() == true
+                                3 -> currentDestination?.hasRoute<Settings>() == true
+                                else -> false
+                            }
+
+                            NavigationBarItem(
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.label,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = item.label,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                },
+                                selected = selected,
+                                onClick = {
+                                    val startId = navController.graph.findStartDestination().id
+                                    val destination: Any = when (index) {
+                                        0 -> Home
+                                        1 -> History
+                                        2 -> QrCodeDisplay
+                                        else -> Settings
+                                    }
+                                    navController.navigate(destination) {
+                                        popUpTo(startId) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -111,75 +127,40 @@ fun MainScreenNavGraph(
         NavHost(
             navController = navController,
             startDestination = Home,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = { fadeIn(animationSpec = tween(220)) },
+            exitTransition = { fadeOut(animationSpec = tween(180)) }
         ) {
-            composable<Home>(
-                enterTransition = {
-                    fadeIn(animationSpec = tween(500)) + scaleIn(initialScale = 0.95f, animationSpec = tween(500))
-                },
-                exitTransition = { fadeOut(animationSpec = tween(300)) }
-            ) {
+            composable<Home> {
                 HomeScreen(
                     onNavigateToScanner = { navController.navigate(Scanner) },
                     onNavigateToRegisterVisit = { navController.navigate(VisitRegistration) },
-                    onNavigateToHistory = { navController.navigate(History) },
+                    onNavigateToHistory = {
+                        val startId = navController.graph.findStartDestination().id
+                        navController.navigate(History) {
+                            popUpTo(startId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                     onNavigateToOwners = { navController.navigate(OwnerManagement) }
                 )
             }
 
-            composable<History>(
-                enterTransition = {
-                    slideInHorizontally(initialOffsetX = { it / 4 }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
-                exitTransition = {
-                    slideOutHorizontally(targetOffsetX = { -it / 4 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                },
-                popEnterTransition = {
-                    slideInHorizontally(initialOffsetX = { -it / 4 }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
-                popExitTransition = {
-                    slideOutHorizontally(targetOffsetX = { it / 4 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                }
-            ) {
+            composable<History> {
                 VisitHistoryScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToRegister = { navController.navigate(VisitRegistration) }
                 )
             }
 
-            composable<QrCodeDisplay>(
-                enterTransition = {
-                    slideInHorizontally(initialOffsetX = { it / 3 }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
-                exitTransition = {
-                    slideOutHorizontally(targetOffsetX = { -it / 3 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                },
-                popEnterTransition = {
-                    slideInHorizontally(initialOffsetX = { -it / 3 }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
-                popExitTransition = {
-                    slideOutHorizontally(targetOffsetX = { it / 3 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                }
-            ) {
+            composable<QrCodeDisplay> {
                 QrCodeScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
 
-            composable<Settings>(
-                enterTransition = {
-                    slideInHorizontally(initialOffsetX = { it / 3 }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
-                exitTransition = {
-                    slideOutHorizontally(targetOffsetX = { -it / 3 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                },
-                popEnterTransition = {
-                    slideInHorizontally(initialOffsetX = { -it / 3 }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
-                popExitTransition = {
-                    slideOutHorizontally(targetOffsetX = { it / 3 }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                }
-            ) {
+            composable<Settings> {
                 SettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onLogout = onLogout
@@ -187,28 +168,20 @@ fun MainScreenNavGraph(
             }
 
             composable<Scanner>(
-                enterTransition = {
-                    scaleIn(initialScale = 0.85f, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
-                exitTransition = {
-                    scaleOut(targetScale = 0.85f, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                }
+                enterTransition = { fadeIn(tween(240)) },
+                exitTransition = { fadeOut(tween(180)) }
             ) {
                 ScannerScreen(onNavigateBack = { navController.popBackStack() })
             }
 
             composable<VisitRegistration>(
                 enterTransition = {
-                    slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
+                    slideInHorizontally(initialOffsetX = { it / 3 }, animationSpec = tween(260)) + fadeIn(tween(220))
                 },
-                exitTransition = {
-                    slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                },
-                popEnterTransition = {
-                    slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(200)) },
                 popExitTransition = {
-                    slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
+                    slideOutHorizontally(targetOffsetX = { it / 3 }, animationSpec = tween(220)) + fadeOut(tween(180))
                 }
             ) {
                 VisitRegistrationScreen(onNavigateBack = { navController.popBackStack() })
@@ -216,22 +189,18 @@ fun MainScreenNavGraph(
 
             composable<Cadastro>(
                 enterTransition = {
-                    slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
+                    slideInHorizontally(initialOffsetX = { it / 3 }, animationSpec = tween(260)) + fadeIn(tween(220))
                 },
-                exitTransition = {
-                    slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                },
-                popEnterTransition = {
-                    slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(200)) },
                 popExitTransition = {
-                    slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
+                    slideOutHorizontally(targetOffsetX = { it / 3 }, animationSpec = tween(220)) + fadeOut(tween(180))
                 }
             ) { backStackEntry ->
                 val cadastro: Cadastro = backStackEntry.toRoute()
                 CadastroScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    onCadastroConcluido = { id ->
+                    onCadastroConcluido = {
                         navController.navigate(QrCodeDisplay) {
                             popUpTo<Home> { saveState = true }
                             launchSingleTop = true
@@ -244,16 +213,12 @@ fun MainScreenNavGraph(
 
             composable<OwnerManagement>(
                 enterTransition = {
-                    slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
+                    slideInHorizontally(initialOffsetX = { it / 3 }, animationSpec = tween(260)) + fadeIn(tween(220))
                 },
-                exitTransition = {
-                    slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
-                },
-                popEnterTransition = {
-                    slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(350)) + fadeIn(animationSpec = tween(350))
-                },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(200)) },
                 popExitTransition = {
-                    slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(300)) + fadeOut(animationSpec = tween(300))
+                    slideOutHorizontally(targetOffsetX = { it / 3 }, animationSpec = tween(220)) + fadeOut(tween(180))
                 }
             ) {
                 OwnerManagementScreen(

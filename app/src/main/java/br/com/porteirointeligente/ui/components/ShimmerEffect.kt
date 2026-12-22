@@ -6,17 +6,19 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -24,12 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import br.com.porteirointeligente.ui.theme.Slate200
-import br.com.porteirointeligente.ui.theme.Slate300
-import br.com.porteirointeligente.ui.theme.Slate700
 
 @Composable
 fun ShimmerEffect(
@@ -37,18 +35,18 @@ fun ShimmerEffect(
     height: Dp = 16.dp,
     shape: RoundedCornerShape = RoundedCornerShape(8.dp)
 ) {
-    val isDark = isSystemInDarkTheme()
-    val shimmerColors = if (isDark) {
-        listOf(Slate700.copy(alpha = 0.6f), Slate700.copy(alpha = 0.2f), Slate700.copy(alpha = 0.6f))
-    } else {
-        listOf(Slate200.copy(alpha = 0.6f), Color.White.copy(alpha = 0.6f), Slate200.copy(alpha = 0.6f))
-    }
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val highlight = MaterialTheme.colorScheme.surface
+    val shimmerColors = listOf(base, highlight, base)
 
     val transition = rememberInfiniteTransition(label = "shimmer")
     val translateAnim by transition.animateFloat(
         initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 1200, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+        targetValue = 900f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
         label = "shimmer_translate"
     )
 
@@ -59,41 +57,53 @@ fun ShimmerEffect(
     )
 
     Box(
-        modifier = modifier.fillMaxWidth().height(height).clip(shape).background(brush)
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(shape)
+            .background(brush)
     )
 }
 
 @Composable
 fun ShimmerCard(modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(16.dp)
-    val isDark = isSystemInDarkTheme()
-    val bgColor = if (isDark) Slate700.copy(alpha = 0.3f) else Slate200.copy(alpha = 0.5f)
-
-    Box(
-        modifier = modifier.fillMaxWidth().height(120.dp).clip(shape).background(bgColor).padding(16.dp)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column {
-            ShimmerEffect(height = 14.dp, modifier = Modifier.fillMaxWidth(0.6f))
-            ShimmerEffect(height = 12.dp, modifier = Modifier.fillMaxWidth(0.4f).padding(top = 12.dp))
-            ShimmerEffect(height = 12.dp, modifier = Modifier.fillMaxWidth(0.8f).padding(top = 8.dp))
+        Column(modifier = Modifier.padding(16.dp)) {
+            ShimmerEffect(height = 14.dp, modifier = Modifier.fillMaxWidth(0.55f))
+            Spacer(modifier = Modifier.height(10.dp))
+            ShimmerEffect(height = 12.dp, modifier = Modifier.fillMaxWidth(0.35f))
+            Spacer(modifier = Modifier.height(10.dp))
+            ShimmerEffect(height = 12.dp, modifier = Modifier.fillMaxWidth(0.8f))
         }
     }
 }
 
 @Composable
 fun ShimmerProfileCard() {
-    val shape = RoundedCornerShape(16.dp)
-    val isDark = isSystemInDarkTheme()
-    val bgColor = if (isDark) Slate700.copy(alpha = 0.3f) else Slate200.copy(alpha = 0.5f)
-
-    Box(
-        modifier = Modifier.fillMaxWidth().height(200.dp).clip(shape).background(bgColor).padding(20.dp),
-        contentAlignment = Alignment.Center
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box(
-            modifier = Modifier.size(80.dp).clip(CircleShape).background(if (isDark) Slate700.copy(alpha = 0.6f) else Slate200.copy(alpha = 0.8f))
-        )
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .padding(20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        }
     }
 }
-
-

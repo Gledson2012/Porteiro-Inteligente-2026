@@ -17,65 +17,75 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Indigo60,
-    onPrimary = Color.White,
-    primaryContainer = Indigo40,
-    onPrimaryContainer = Indigo90,
-    secondary = Gold60,
-    onSecondary = Gold10,
-    secondaryContainer = Gold40,
-    onSecondaryContainer = Gold90,
-    tertiary = Teal60,
-    onTertiary = Teal10,
-    tertiaryContainer = Teal40,
-    onTertiaryContainer = Teal90,
-    error = Rose,
-    onError = Color.White,
-    errorContainer = RoseDark,
-    onErrorContainer = RoseLight,
+    primary = ConciergeAmberDark,
+    onPrimary = Color(0xFF1A1205),
+    primaryContainer = ConciergeAmberContainerD,
+    onPrimaryContainer = ConciergeAmberOnContainerD,
+    secondary = ConciergeEmeraldDark,
+    onSecondary = Color(0xFF061A12),
+    secondaryContainer = ConciergeEmeraldContainerD,
+    onSecondaryContainer = ConciergeEmeraldOnContainerD,
+    tertiary = ConciergeSlateBlueDark,
+    onTertiary = Color(0xFF081A2A),
+    tertiaryContainer = ConciergeSlateBlueContainerD,
+    onTertiaryContainer = ConciergeSlateBlueOnContainerD,
+    error = Color(0xFFE56B6F),
+    onError = Color(0xFF2B080B),
+    errorContainer = Color(0xFF3A161A),
+    onErrorContainer = Color(0xFFFFD6D9),
     background = SurfaceDark,
     onBackground = TextOnDark,
     surface = SurfaceContainerDark,
     onSurface = TextOnDark,
+    surfaceContainerLowest = SurfaceDark,
+    surfaceContainerLow = SurfaceContainerLowD,
+    surfaceContainer = SurfaceContainerDark,
+    surfaceContainerHigh = SurfaceElevated,
+    surfaceContainerHighest = Color(0xFF252D3B),
     surfaceVariant = SurfaceElevated,
-    onSurfaceVariant = TextSecondary,
-    outline = TextMuted,
-    outlineVariant = Color(0xFF2A3450),
+    onSurfaceVariant = TextSecondaryDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
     inverseSurface = SurfaceLight,
     inverseOnSurface = TextOnLight,
-    inversePrimary = Indigo70,
-    surfaceTint = Indigo60
+    inversePrimary = ConciergeAmberLight,
+    surfaceTint = Color.Transparent
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Indigo60,
+    primary = ConciergeAmberLight,
     onPrimary = Color.White,
-    primaryContainer = Indigo95,
-    onPrimaryContainer = Indigo30,
-    secondary = Gold60,
+    primaryContainer = ConciergeAmberContainerL,
+    onPrimaryContainer = ConciergeAmberOnContainerL,
+    secondary = ConciergeEmeraldLight,
     onSecondary = Color.White,
-    secondaryContainer = Gold95,
-    onSecondaryContainer = Gold30,
-    tertiary = Teal60,
+    secondaryContainer = ConciergeEmeraldContainerL,
+    onSecondaryContainer = ConciergeEmeraldOnContainerL,
+    tertiary = ConciergeSlateBlueLight,
     onTertiary = Color.White,
-    tertiaryContainer = Teal95,
-    onTertiaryContainer = Teal30,
-    error = Rose,
+    tertiaryContainer = ConciergeSlateBlueContainerL,
+    onTertiaryContainer = ConciergeSlateBlueOnContainerL,
+    error = Color(0xFFC23B47),
     onError = Color.White,
     errorContainer = RoseLight,
-    onErrorContainer = Color(0xFF8B1A1A),
+    onErrorContainer = Color(0xFF6B141D),
     background = SurfaceLight,
     onBackground = TextOnLight,
     surface = SurfaceContainer,
     onSurface = TextOnLight,
-    surfaceVariant = Color(0xFFF1F4FA),
-    onSurfaceVariant = TextSecondary,
-    outline = Slate300,
-    outlineVariant = Slate200,
+    surfaceContainerLowest = SurfaceContainer,
+    surfaceContainerLow = SurfaceContainerLowL,
+    surfaceContainer = SurfaceContainer,
+    surfaceContainerHigh = SurfaceElevatedLight,
+    surfaceContainerHighest = Color(0xFFE4E1D7),
+    surfaceVariant = SurfaceElevatedLight,
+    onSurfaceVariant = TextSecondaryLight,
+    outline = OutlineLight,
+    outlineVariant = OutlineVariantLight,
     inverseSurface = SurfaceDark,
     inverseOnSurface = TextOnDark,
-    inversePrimary = Indigo80,
-    surfaceTint = Indigo60
+    inversePrimary = ConciergeAmberDark,
+    surfaceTint = Color.Transparent
 )
 
 @Composable
@@ -97,9 +107,13 @@ fun PorteiroInteligenteTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            @Suppress("DEPRECATION")
+            window.statusBarColor = Color.Transparent.toArgb()
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
         }
     }
 

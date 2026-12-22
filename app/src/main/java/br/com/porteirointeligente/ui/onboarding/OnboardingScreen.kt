@@ -1,6 +1,7 @@
 package br.com.porteirointeligente.ui.onboarding
 
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,17 +11,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,14 +40,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-data class OnboardingPage(
+private data class OnboardingPage(
+    val badge: String,
     val icon: ImageVector,
     val title: String,
     val description: String,
-    val gradient: List<Color>
+    val accent: Color,
+    val accentContainer: Color
 )
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -55,57 +60,76 @@ fun OnboardingScreen(
 
     val pages = listOf(
         OnboardingPage(
-            icon = Icons.Default.QrCodeScanner,
-            title = "QR Code Inteligente",
-            description = "Seu QR Code único e criptografado. O entregador escaneia e já abre o WhatsApp automaticamente. Sem papel, sem demora.",
-            gradient = listOf(
-                MaterialTheme.colorScheme.primary,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-            )
+            badge = "PRIVACIDADE LGPD",
+            icon = Icons.Outlined.QrCode2,
+            title = "QR Code criptografado",
+            description = "Seu código único abre o WhatsApp direto para entregas sem expor seu telefone em placas físicas.",
+            accent = MaterialTheme.colorScheme.primary,
+            accentContainer = MaterialTheme.colorScheme.primaryContainer
         ),
         OnboardingPage(
-            icon = Icons.Default.Visibility,
-            title = "Controle de Visitas",
-            description = "Registre todas as entradas com nome, documento e motivo. Acompanhe em tempo real quem está no prédio com histórico completo.",
-            gradient = listOf(
-                MaterialTheme.colorScheme.secondary,
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)
-            )
+            badge = "LIVRO DIGITAL",
+            icon = Icons.Outlined.FactCheck,
+            title = "Controle de visitas ágil",
+            description = "Registre entradas, saídas e placas Mercosul em segundos com busca instantânea e exportação em CSV.",
+            accent = MaterialTheme.colorScheme.secondary,
+            accentContainer = MaterialTheme.colorScheme.secondaryContainer
         ),
         OnboardingPage(
-            icon = Icons.Default.Check,
-            title = "Modo Offline",
-            description = "Avise quando não estiver em casa. Configure mensagem de ausência com duração. O entregador vê o aviso ao escanear seu QR Code.",
-            gradient = listOf(
-                MaterialTheme.colorScheme.tertiary,
-                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f)
-            )
+            badge = "MODO AUSENTE",
+            icon = Icons.Outlined.NotificationsOff,
+            title = "Recados quando não estiver",
+            description = "Ative o modo ausente por 1h, 4h ou até amanhã e oriente entregadores automaticamente ao escanear.",
+            accent = MaterialTheme.colorScheme.tertiary,
+            accentContainer = MaterialTheme.colorScheme.tertiaryContainer
         )
     )
 
     val pagerState = rememberPagerState(pageCount = { pages.size })
+    val isLastPage = pagerState.currentPage == pages.size - 1
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Porteiro Inteligente",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (!isLastPage) {
+                TextButton(onClick = onOnboardingFinished) {
+                    Text(
+                        text = "Pular",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
         ) { pageIndex ->
-            val page = pages[pageIndex]
-            OnboardingPageContent(page = page)
+            OnboardingPageContent(page = pages[pageIndex])
         }
 
         Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
-                )
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -113,67 +137,46 @@ fun OnboardingScreen(
                 modifier = Modifier.padding(bottom = 24.dp)
             ) {
                 repeat(pages.size) { index ->
+                    val selected = pagerState.currentPage == index
                     Box(
                         modifier = Modifier
-                            .size(
-                                width = if (pagerState.currentPage == index) 24.dp else 8.dp,
-                                height = 8.dp
-                            )
+                            .size(width = if (selected) 24.dp else 8.dp, height = 8.dp)
                             .clip(CircleShape)
                             .background(
-                                if (pagerState.currentPage == index)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant
                             )
                     )
                 }
             }
 
-            if (pagerState.currentPage == pages.size - 1) {
-                Button(
-                    onClick = onOnboardingFinished,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text(
-                        text = "Começar",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
-                Button(
-                    onClick = {
+            Button(
+                onClick = {
+                    if (isLastPage) {
+                        onOnboardingFinished()
+                    } else {
                         scope.launch {
                             pagerState.animateScrollToPage(
                                 page = pagerState.currentPage + 1,
-                                animationSpec = tween(400)
+                                animationSpec = tween(320)
                             )
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text(
-                        text = "Próximo",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                TextButton(onClick = onOnboardingFinished) {
-                    Text(
-                        text = "Pular",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Text(
+                    text = if (isLastPage) "Começar" else "Próximo",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
@@ -184,55 +187,51 @@ private fun OnboardingPageContent(page: OnboardingPage) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 40.dp),
+            .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Spacer(Modifier.height(80.dp))
-
         Surface(
-            modifier = Modifier.size(140.dp),
-            shape = CircleShape,
-            color = page.gradient.first().copy(alpha = 0.1f)
+            modifier = Modifier.size(112.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = page.accentContainer,
+            border = BorderStroke(1.dp, page.accent.copy(alpha = 0.25f))
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Surface(
-                    modifier = Modifier.size(100.dp),
-                    shape = CircleShape,
-                    color = page.gradient.first().copy(alpha = 0.15f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = page.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(52.dp),
-                            tint = page.gradient.first()
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = page.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = page.accent
+                )
             }
         }
 
-        Spacer(Modifier.height(48.dp))
+        Spacer(Modifier.height(28.dp))
+
+        Text(
+            text = page.badge,
+            style = MaterialTheme.typography.labelSmall,
+            color = page.accent,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(Modifier.height(10.dp))
 
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
             text = page.description,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            lineHeight = 26.sp
+            textAlign = TextAlign.Center
         )
-
-        Spacer(Modifier.weight(1f))
     }
 }

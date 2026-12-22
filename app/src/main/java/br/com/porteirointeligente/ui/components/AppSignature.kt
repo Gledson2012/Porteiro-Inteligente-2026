@@ -2,10 +2,7 @@ package br.com.porteirointeligente.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import br.com.porteirointeligente.ui.theme.TextMuted
 
 /**
  * Assinatura discreta exibida no rodapé das telas principais.
@@ -26,23 +22,23 @@ fun AppSignature(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 12.dp),
+            .padding(horizontal = 32.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = "Gledson Cristi Ribeiro dos Santos",
             style = MaterialTheme.typography.labelSmall,
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Normal
+            fontWeight = FontWeight.Medium
         )
         Text(
             text = "By Família Venâncio",
             style = MaterialTheme.typography.labelSmall,
-            color = TextMuted.copy(alpha = 0.6f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
             textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Light
+            fontWeight = FontWeight.Normal
         )
     }
 }

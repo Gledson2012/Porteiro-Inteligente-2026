@@ -1,11 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Theme.PorteiroInteligente" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Main theme colors -->
-        <item name="colorPrimary">#7986CB</item>
-        <item name="colorOnPrimary">#000000</item>
-        <item name="colorSecondary">#FF80AB</item>
-        <item name="android:navigationBarColor">#121212</item>
-        <item name="android:statusBarColor">#121212</item>
+        <item name="colorPrimary">#E0A43B</item>
+        <item name="colorOnPrimary">#1A1205</item>
+        <item name="colorSecondary">#2DBE88</item>
+        <item name="android:navigationBarColor">#0E1116</item>
+        <item name="android:statusBarColor">#0E1116</item>
+        <item name="android:windowBackground">#0E1116</item>
     </style>
 </resources>

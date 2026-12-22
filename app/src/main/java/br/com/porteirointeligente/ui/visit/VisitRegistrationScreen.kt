@@ -2,39 +2,73 @@ package br.com.porteirointeligente.ui.visit
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import br.com.porteirointeligente.ui.theme.GradientTeal
+import br.com.porteirointeligente.ui.components.ConciergeCard
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private val QUICK_MOTIVES = listOf("Entrega", "Visita familiar", "Prestador de serviço", "Aplicativo")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,14 +79,14 @@ fun VisitRegistrationScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
-    
+
     var nome by remember { mutableStateOf("") }
     var documento by remember { mutableStateOf("") }
     var apartamento by remember { mutableStateOf("") }
     var telefone by remember { mutableStateOf("") }
     var placa by remember { mutableStateOf("") }
     var motivo by remember { mutableStateOf("") }
-    
+
     var nomeError by remember { mutableStateOf<String?>(null) }
     var apartamentoError by remember { mutableStateOf<String?>(null) }
 
@@ -75,7 +109,7 @@ fun VisitRegistrationScreen(
                 if (nome.isBlank()) nomeError = "Campo obrigatório"
                 if (apartamento.isBlank()) apartamentoError = "Campo obrigatório"
             }
-            else -> {}
+            else -> Unit
         }
     }
 
@@ -87,30 +121,23 @@ fun VisitRegistrationScreen(
             },
             icon = {
                 Icon(
-                    Icons.Default.CheckCircle,
+                    imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(40.dp)
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(36.dp)
                 )
             },
-            title = {
-                Text(
-                    text = "Entrada Registrada!",
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-            },
+            title = { Text("Entrada registrada") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "A visita de $nome para o Apto $apartamento foi registrada com sucesso.",
+                        text = "A visita de $nome para o Apto $apartamento foi salva.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     successOwnerName?.let {
                         Text(
-                            text = "Deseja avisar o morador ($it) no WhatsApp agora?",
+                            text = "Deseja avisar $it no WhatsApp agora?",
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -120,17 +147,18 @@ fun VisitRegistrationScreen(
                 Button(
                     onClick = {
                         showSuccessDialog = false
-                        val cleanPhone = (successOwnerPhone ?: "").filter { it.isDigit() }
+                        val digits = (successOwnerPhone ?: "").filter { it.isDigit() }
+                        val formattedPhone = if (digits.length <= 11) "55$digits" else digits
                         val hora = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date())
                         val msg = "Olá! Informamos que seu visitante $nome acabou de se apresentar na portaria (Apto $apartamento) às $hora."
                         val encodedMsg = URLEncoder.encode(msg, "UTF-8")
-                        val whatsappUrl = "https://wa.me/55$cleanPhone?text=$encodedMsg"
-
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl))
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        val whatsappUrl = "https://wa.me/$formattedPhone?text=$encodedMsg"
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(whatsappUrl)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
                             context.startActivity(intent)
-                        } catch (_: Exception) {}
+                        }
                         onNavigateBack()
                     }
                 ) {
@@ -151,16 +179,26 @@ fun VisitRegistrationScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Registrar Visita", fontWeight = FontWeight.Bold) },
+                title = {
+                    Column {
+                        Text("Nova visita", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            text = "Identificação de entrada na portaria",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
@@ -169,119 +207,92 @@ fun VisitRegistrationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Gradient header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            colors = GradientTeal,
-                            start = Offset(0f, 0f),
-                            end = Offset(1000f, 1000f)
-                        )
-                    )
-                    .padding(horizontal = 24.dp, vertical = 28.dp)
-            ) {
-                Column {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.PersonAdd,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = "Nova Visita",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Identifique o visitante e registre a entrada na portaria",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                }
-            }
+            val fieldColors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+            )
 
-            // Form container
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                val textFieldColors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            ConciergeCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Dados do visitante",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
+                Spacer(Modifier.height(12.dp))
 
-                // Nome
                 OutlinedTextField(
                     value = nome,
                     onValueChange = {
                         nome = it
                         nomeError = null
                     },
-                    label = { Text("Nome do Visitante *") },
-                    placeholder = { Text("Ex: Carlos Silva") },
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    label = { Text("Nome completo *") },
+                    placeholder = { Text("Ex.: Carlos Silva") },
+                    leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
                     isError = nomeError != null,
                     supportingText = nomeError?.let { { Text(it) } },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Next
+                    ),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                    colors = textFieldColors
+                    colors = fieldColors
                 )
 
-                // Documento (RG/CPF)
-                OutlinedTextField(
-                    value = documento,
-                    onValueChange = { documento = it },
-                    label = { Text("Documento (RG / CPF)") },
-                    placeholder = { Text("Ex: 12.345.678-9") },
-                    leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                    colors = textFieldColors
-                )
+                Spacer(Modifier.height(12.dp))
 
-                // Apartamento
                 OutlinedTextField(
                     value = apartamento,
                     onValueChange = {
                         apartamento = it
                         apartamentoError = null
                     },
-                    label = { Text("Apartamento *") },
-                    placeholder = { Text("Ex: 102 Bloco B") },
-                    leadingIcon = { Icon(Icons.Default.Home, contentDescription = null) },
+                    label = { Text("Apartamento / Unidade *") },
+                    placeholder = { Text("Ex.: 102 Bloco B") },
+                    leadingIcon = { Icon(Icons.Outlined.Home, contentDescription = null) },
                     isError = apartamentoError != null,
                     supportingText = apartamentoError?.let { { Text(it) } },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                    colors = textFieldColors
+                    colors = fieldColors
                 )
 
-                // Placa do Veículo (Mercosul ou antiga)
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = documento,
+                    onValueChange = { documento = it },
+                    label = { Text("Documento (RG / CPF)") },
+                    placeholder = { Text("Opcional") },
+                    leadingIcon = { Icon(Icons.Outlined.Badge, contentDescription = null) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                    colors = fieldColors
+                )
+            }
+
+            ConciergeCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Veículo e motivo",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(12.dp))
+
                 OutlinedTextField(
                     value = placa,
                     onValueChange = { input ->
@@ -292,18 +303,22 @@ fun VisitRegistrationScreen(
                             clean
                         }
                     },
-                    label = { Text("Placa do Veículo (Opcional)") },
-                    placeholder = { Text("Ex: ABC-1D23 ou ABC-1234") },
-                    leadingIcon = { Icon(Icons.Default.DirectionsCar, contentDescription = null) },
+                    label = { Text("Placa do veículo (Mercosul)") },
+                    placeholder = { Text("ABC-1D23") },
+                    leadingIcon = { Icon(Icons.Outlined.DirectionsCar, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        imeAction = ImeAction.Next
+                    ),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                    colors = textFieldColors
+                    colors = fieldColors
                 )
 
-                // Telefone
+                Spacer(Modifier.height(12.dp))
+
                 OutlinedTextField(
                     value = telefone,
                     onValueChange = { input ->
@@ -316,84 +331,106 @@ fun VisitRegistrationScreen(
                                     val secondPart = clean.substring(clean.length - 4)
                                     "($ddd) $firstPart-$secondPart"
                                 }
-                                clean.length > 2 -> {
-                                    val ddd = clean.take(2)
-                                    val firstPart = clean.substring(2)
-                                    "($ddd) $firstPart"
-                                }
+                                clean.length > 2 -> "(${clean.take(2)}) ${clean.substring(2)}"
                                 else -> clean
                             }
                         }
                     },
-                    label = { Text("Telefone / WhatsApp (Opcional)") },
+                    label = { Text("Telefone / WhatsApp") },
                     placeholder = { Text("(11) 99999-8888") },
-                    leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.medium,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                    colors = textFieldColors
+                    colors = fieldColors
                 )
 
-                // Motivo
-                OutlinedTextField(
-                    value = motivo,
-                    onValueChange = { motivo = it },
-                    label = { Text("Motivo da Visita") },
-                    placeholder = { Text("Ex: Entrega, Visita familiar, Prestador de serviço...") },
-                    leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 2,
-                    maxLines = 4,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    colors = textFieldColors
-                )
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    QUICK_MOTIVES.forEach { preset ->
+                        FilterChip(
+                            selected = motivo.equals(preset, ignoreCase = true),
+                            onClick = { motivo = preset },
+                            label = { Text(preset, style = MaterialTheme.typography.labelSmall) },
+                            shape = MaterialTheme.shapes.small
+                        )
+                    }
+                }
 
                 Spacer(Modifier.height(8.dp))
 
-                // Register button
-                Button(
-                    onClick = {
-                        focusManager.clearFocus()
-                        viewModel.registrarVisita(nome, documento, apartamento, telefone, motivo, placa)
-                    },
-                    enabled = uiState !is VisitRegistrationUIState.Loading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(0.dp)
+                OutlinedTextField(
+                    value = motivo,
+                    onValueChange = { motivo = it },
+                    label = { Text("Motivo da visita") },
+                    placeholder = { Text("Entrega, visita, manutenção...") },
+                    leadingIcon = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 3,
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                    colors = fieldColors
+                )
+            }
+
+            if (uiState is VisitRegistrationUIState.Error) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.errorContainer
                 ) {
-                    if (uiState is VisitRegistrationUIState.Loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "REGISTRAR ENTRADA",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    }
+                    Text(
+                        text = (uiState as VisitRegistrationUIState.Error).message,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
+                    )
                 }
             }
+
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    viewModel.registrarVisita(nome, documento, apartamento, telefone, motivo, placa)
+                },
+                enabled = uiState !is VisitRegistrationUIState.Loading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                if (uiState is VisitRegistrationUIState.Loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Registrar entrada",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

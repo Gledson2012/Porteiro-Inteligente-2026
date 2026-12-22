@@ -2,6 +2,7 @@ package br.com.porteirointeligente.ui.scanner
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,6 +19,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,29 +29,29 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.FlashOff
+import androidx.compose.material.icons.outlined.FlashOn
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +64,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,9 +72,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import br.com.porteirointeligente.util.QrCodeAnalyzer
-import br.com.porteirointeligente.ui.theme.GradientGold
+import br.com.porteirointeligente.ui.components.ConciergeEmptyState
+import br.com.porteirointeligente.ui.theme.ConciergeAmberDark
 import br.com.porteirointeligente.ui.theme.ScannerOverlay
+import br.com.porteirointeligente.util.FeedbackHelper
+import br.com.porteirointeligente.util.QrCodeAnalyzer
 import kotlinx.coroutines.flow.collectLatest
 import java.util.concurrent.Executors
 
@@ -84,7 +89,12 @@ fun ScannerScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
 
-    var hasCameraPermission by remember { mutableStateOf(false) }
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
     var isScanning by remember { mutableStateOf(true) }
     var isTorchOn by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf<Camera?>(null) }
@@ -92,9 +102,7 @@ fun ScannerScreen(
     val currentIsScanning by rememberUpdatedState(isScanning)
 
     DisposableEffect(cameraExecutor) {
-        onDispose {
-            cameraExecutor.shutdown()
-        }
+        onDispose { cameraExecutor.shutdown() }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -103,18 +111,20 @@ fun ScannerScreen(
     )
 
     val scanLineAnim = rememberInfiniteTransition(label = "scan_line")
-    val scanLineOffset by scanLineAnim.animateFloat(
+    val scanLineProgress by scanLineAnim.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2000, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "scan_line_offset"
+        label = "scan_line_progress"
     )
 
     LaunchedEffect(Unit) {
-        permissionLauncher.launch(Manifest.permission.CAMERA)
+        if (!hasCameraPermission) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
     }
 
     LaunchedEffect(viewModel.uiEvent) {
@@ -124,7 +134,7 @@ fun ScannerScreen(
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(event.url)))
                         onNavigateBack()
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         Toast.makeText(context, "Erro ao abrir link", Toast.LENGTH_SHORT).show()
                         isScanning = true
                     }
@@ -133,7 +143,7 @@ fun ScannerScreen(
                     showOfflineDialog = event.message to event.url
                 }
                 is ScannerViewModel.ScannerUiEvent.InvalidQrCode -> {
-                    Toast.makeText(context, "QR Code inválido. Escaneie um QR Code de morador.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "QR Code inválido. Escaneie o código de um morador.", Toast.LENGTH_SHORT).show()
                     isScanning = true
                 }
             }
@@ -141,7 +151,6 @@ fun ScannerScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Camera view
         if (hasCameraPermission) {
             AndroidView(
                 factory = { ctx ->
@@ -153,7 +162,6 @@ fun ScannerScreen(
                         val preview = Preview.Builder().build().also {
                             it.setSurfaceProvider(previewView.surfaceProvider)
                         }
-
                         val imageAnalysis = ImageAnalysis.Builder()
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
@@ -163,15 +171,14 @@ fun ScannerScreen(
                                         ContextCompat.getMainExecutor(ctx).execute {
                                             if (currentIsScanning) {
                                                 isScanning = false
-                                                br.com.porteirointeligente.util.FeedbackHelper.playScanSuccess(ctx)
+                                                FeedbackHelper.playScanSuccess(ctx)
                                                 viewModel.onQrCodeDetected(qrContent)
                                             }
                                         }
                                     }
                                 })
                             }
-
-                        try {
+                        runCatching {
                             cameraProvider.unbindAll()
                             camera = cameraProvider.bindToLifecycle(
                                 lifecycleOwner,
@@ -179,8 +186,6 @@ fun ScannerScreen(
                                 preview,
                                 imageAnalysis
                             )
-                        } catch (e: Exception) {
-                            e.printStackTrace()
                         }
                     }, ContextCompat.getMainExecutor(ctx))
 
@@ -188,48 +193,56 @@ fun ScannerScreen(
                 },
                 modifier = Modifier.fillMaxSize()
             )
-        }
 
-        // Overlay
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            ScannerOverlay,
-                            ScannerOverlay.copy(alpha = 0.3f),
-                            ScannerOverlay.copy(alpha = 0.3f),
-                            ScannerOverlay
-                        ),
-                        startY = 0f,
-                        endY = 1200f
-                    )
-                )
-        ) {
-            // Top bar
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 48.dp, start = 8.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.3f))
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar",
-                        tint = Color.White
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                ScannerOverlay,
+                                ScannerOverlay.copy(alpha = 0.25f),
+                                ScannerOverlay.copy(alpha = 0.25f),
+                                ScannerOverlay
+                            )
+                        )
                     )
-                }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.45f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Voltar",
+                            tint = Color.White
+                        )
+                    }
 
-                if (hasCameraPermission) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.Black.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                    ) {
+                        Text(
+                            text = "Leitor de QR Code",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
+
                     IconButton(
                         onClick = {
                             isTorchOn = !isTorchOn
@@ -239,222 +252,108 @@ fun ScannerScreen(
                             .size(44.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isTorchOn) Color.White.copy(alpha = 0.9f)
-                                else Color.Black.copy(alpha = 0.3f)
+                                if (isTorchOn) ConciergeAmberDark
+                                else Color.Black.copy(alpha = 0.45f)
                             )
                     ) {
                         Icon(
-                            imageVector = if (isTorchOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                            imageVector = if (isTorchOn) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
                             contentDescription = if (isTorchOn) "Desligar lanterna" else "Ligar lanterna",
                             tint = if (isTorchOn) Color.Black else Color.White
                         )
                     }
                 }
-            }
 
-            // Scan frame
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
+                val frameSize = 256.dp
+                val maxTravelPx = with(LocalDensity.current) { (frameSize - 4.dp).toPx() }
+
                 Box(
-                    modifier = Modifier
-                        .size(260.dp)
-                        .background(Color.Transparent)
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Corner borders
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .align(Alignment.TopStart)
-                            .background(Color.Transparent)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(4.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.TopStart)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(24.dp)
-                                .height(4.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.TopStart)
-                                .padding(start = 0.dp)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .align(Alignment.TopEnd)
-                            .background(Color.Transparent)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(4.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.TopEnd)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(24.dp)
-                                .height(4.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.TopEnd)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .align(Alignment.BottomStart)
-                            .background(Color.Transparent)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(4.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.BottomStart)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(24.dp)
-                                .height(4.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.BottomStart)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .align(Alignment.BottomEnd)
-                            .background(Color.Transparent)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(4.dp)
-                                .height(24.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.BottomEnd)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(24.dp)
-                                .height(4.dp)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .align(Alignment.BottomEnd)
-                        )
-                    }
+                    Box(modifier = Modifier.size(frameSize)) {
+                        ScannerCorner(Alignment.TopStart)
+                        ScannerCorner(Alignment.TopEnd)
+                        ScannerCorner(Alignment.BottomStart)
+                        ScannerCorner(Alignment.BottomEnd)
 
-                    // Scanning line
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .graphicsLayer {
-                                translationY = size.height.toFloat() * scanLineOffset
-                            }
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.primary,
-                                        Color.Transparent
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.5.dp)
+                                .graphicsLayer {
+                                    translationY = maxTravelPx * scanLineProgress
+                                }
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(Color.Transparent, ConciergeAmberDark, Color.Transparent)
                                     )
                                 )
-                            )
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 32.dp, vertical = 40.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Aponte a câmera para o QR Code do morador",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "O contato no WhatsApp ou recado de ausência abre automaticamente",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center
                     )
                 }
             }
-
-            // Bottom instructions
+        } else {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 80.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Default.QrCodeScanner,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.7f),
-                    modifier = Modifier.size(32.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Aponte a câmera para o QR Code do morador",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "O contato será aberto automaticamente",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.5f),
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-
-        // Permission denied
-        if (!hasCameraPermission) {
-            Box(
-                modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surface),
-                contentAlignment = Alignment.Center
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(16.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Default.QrCodeScanner,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                IconButton(onClick = onNavigateBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ConciergeEmptyState(
+                        icon = Icons.Outlined.QrCodeScanner,
+                        title = "Permissão de câmera necessária",
+                        description = "Permita o acesso à câmera para ler os QR Codes dos moradores na portaria.",
+                        actionLabel = "Conceder permissão",
+                        onActionClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "Permissão de câmera necessária",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Conceder Permissão")
-                    }
                 }
             }
         }
     }
 
-    // Offline dialog
     showOfflineDialog?.let { (message, url) ->
         AlertDialog(
             onDismissRequest = {
                 showOfflineDialog = null
                 isScanning = true
             },
-            shape = RoundedCornerShape(24.dp),
-            title = {
-                Text(
-                    "Morador Offline",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            },
+            title = { Text("Morador ausente") },
             text = {
                 Text(
-                    message.ifBlank { "O morador está offline no momento e pode não receber sua mensagem." }
+                    message.ifBlank { "O morador está ausente no momento e pode não responder de imediato." }
                 )
             },
             confirmButton = {
@@ -464,24 +363,51 @@ fun ScannerScreen(
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                             onNavigateBack()
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             Toast.makeText(context, "Erro ao abrir link", Toast.LENGTH_SHORT).show()
                             isScanning = true
                         }
-                    },
-                    shape = RoundedCornerShape(12.dp)
+                    }
                 ) {
                     Text("Abrir mesmo assim")
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showOfflineDialog = null
-                    onNavigateBack()
-                }) {
+                TextButton(
+                    onClick = {
+                        showOfflineDialog = null
+                        onNavigateBack()
+                    }
+                ) {
                     Text("Voltar")
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.ScannerCorner(alignment: Alignment) {
+    val barThickness = 3.dp
+    val barLength = 26.dp
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .align(alignment)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(barThickness)
+                .height(barLength)
+                .background(ConciergeAmberDark, RoundedCornerShape(2.dp))
+                .align(alignment)
+        )
+        Box(
+            modifier = Modifier
+                .width(barLength)
+                .height(barThickness)
+                .background(ConciergeAmberDark, RoundedCornerShape(2.dp))
+                .align(alignment)
         )
     }
 }
