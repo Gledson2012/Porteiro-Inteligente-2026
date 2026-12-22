@@ -73,11 +73,20 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: warn
 
+      - name: 🏷️ Prepare Release APK Asset
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if [ ! -f app/build/outputs/apk/release/app-release.apk ]; then
+            echo "Erro: APK de release assinado (app-release.apk) não encontrado. Configure os secrets da keystore antes de publicar uma tag." >&2
+            exit 1
+          fi
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/PorteiroInteligente.apk
+
       - name: 📦 Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: app/build/outputs/apk/release/PorteiroInteligente.apk
           generate_release_notes: true
           fail_on_unmatched_files: true
 
@@ -120,6 +129,25 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: ./gradlew connectedDebugAndroidTest --no-daemon
+
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🟢 Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: 📦 Install Backend Dependencies
+        run: npm --prefix backend ci
+
+      - name: 🧪 Run Backend Tests
+        run: npm --prefix backend test
 
   lint:
     runs-on: ubuntu-latest
