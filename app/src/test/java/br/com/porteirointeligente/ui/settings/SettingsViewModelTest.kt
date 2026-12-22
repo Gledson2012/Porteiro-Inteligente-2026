@@ -14,6 +14,7 @@ import br.com.porteirointeligente.util.ThemeManager
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.just
@@ -158,5 +159,41 @@ class SettingsViewModelTest {
         viewModel = SettingsViewModel(ownerRepository, visitRepository, themeManager, backupManager, ownerSelectionManager, onboardingManager, localDataStore, authRepository, context)
         viewModel.clearVisitsHistory()
         coVerify { visitRepository.clearAll() }
+    }
+
+    @Test
+    fun `deleteAllData should remove cached csv and pib files and wipe stores`() {
+        val tempDir = kotlin.io.path.createTempDirectory("porteiro_settings_test").toFile()
+        val filesDir = java.io.File(tempDir, "files").apply { mkdirs() }
+        val cacheDir = java.io.File(tempDir, "cache").apply { mkdirs() }
+        val csvFile = java.io.File(cacheDir, "Relatorio_Visitas_20261218_1200.csv").apply { writeText("csv") }
+        val pibFile = java.io.File(cacheDir, "Backup_Porteiro_20261218_1200.pib").apply { writeText("pib") }
+        val otherFile = java.io.File(cacheDir, "keep.tmp").apply { writeText("tmp") }
+
+        try {
+            every { context.filesDir } returns filesDir
+            every { context.cacheDir } returns cacheDir
+            coEvery { localDataStore.clearAll() } just runs
+            coEvery { authRepository.deleteAccount() } just runs
+            coEvery { ownerSelectionManager.clearSelection() } just runs
+            coEvery { onboardingManager.resetOnboarding() } just runs
+            coEvery { themeManager.clearAll() } just runs
+
+            viewModel = SettingsViewModel(ownerRepository, visitRepository, themeManager, backupManager, ownerSelectionManager, onboardingManager, localDataStore, authRepository, context)
+            viewModel.deleteAllData()
+
+            coVerifyOrder {
+                localDataStore.clearAll()
+                ownerSelectionManager.clearSelection()
+                onboardingManager.resetOnboarding()
+                themeManager.clearAll()
+                authRepository.deleteAccount()
+            }
+            assert(!csvFile.exists()) { "Expected cached CSV report to be deleted" }
+            assert(!pibFile.exists()) { "Expected cached PIB backup to be deleted" }
+            assert(otherFile.exists()) { "Unrelated cache files should remain untouched" }
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 }

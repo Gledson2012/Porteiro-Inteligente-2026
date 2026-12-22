@@ -80,9 +80,11 @@ object PhotoSaver {
      * Retorna null quando o arquivo não existe ou não pode ser decifrado.
      */
     fun resolvePhotoUri(context: Context, storedPath: String): String? {
-        val source = runCatching { File(Uri.parse(storedPath).path ?: return null) }.getOrNull()
+        val source = runCatching { File(Uri.parse(storedPath).path ?: return null).canonicalFile }.getOrNull()
             ?: return null
-        if (!source.exists()) return null
+        val photoDirectory = runCatching { File(context.filesDir, PHOTO_DIR).canonicalFile }.getOrNull()
+            ?: return null
+        if (source.parentFile != photoDirectory || !source.exists()) return null
 
         return try {
             val bytes = source.readBytes()

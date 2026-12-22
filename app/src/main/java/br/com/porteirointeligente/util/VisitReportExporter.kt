@@ -19,13 +19,14 @@ import java.util.Locale
  */
 object VisitReportExporter {
 
-    private val dateTimeFormatter = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("pt", "BR"))
-    private val fileNameFormatter = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault())
+    private fun newDateTimeFormatter() = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("pt", "BR"))
+    private fun newFileNameFormatter() = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault())
 
     /**
      * Gera o conteúdo CSV completo com cabeçalho e codificação UTF-8 com BOM.
      */
     fun generateCsv(visits: List<Visit>): String {
+        val dateTimeFormatter = newDateTimeFormatter()
         val builder = StringBuilder()
         // Byte Order Mark (BOM) para o Microsoft Excel reconhecer acentos em português automaticamente
         builder.append("\uFEFF")
@@ -66,7 +67,7 @@ object VisitReportExporter {
         if (visits.isEmpty()) return
 
         val csvContent = generateCsv(visits)
-        val fileName = "Relatorio_Visitas_${fileNameFormatter.format(Date())}.csv"
+        val fileName = "Relatorio_Visitas_${newFileNameFormatter().format(Date())}.csv"
         val file = File(context.cacheDir, fileName)
 
         FileOutputStream(file).use { output ->

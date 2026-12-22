@@ -25,4 +25,13 @@ class LocalDataCryptoTest {
         val plainText = "registro legado"
         assertEquals(plainText, crypto.decryptText(plainText))
     }
+
+    @Test
+    fun plainTextStartingWithVersionPrefixRoundTripsSafely() {
+        val plainText = "v1:apartamento-101"
+        val encrypted = crypto.encryptText(plainText)
+
+        assertNotEquals(plainText, encrypted)
+        assertEquals(plainText, crypto.decryptText(encrypted))
+    }
 }

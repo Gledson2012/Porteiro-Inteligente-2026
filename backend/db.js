@@ -109,6 +109,7 @@ function initializeTables() {
       dataEntrada INTEGER NOT NULL,
       dataSaida INTEGER,
       status TEXT DEFAULT 'ENTRADA_REGISTRADA',
+      placa TEXT,
       FOREIGN KEY (ownerId) REFERENCES owners(id) ON DELETE CASCADE
     );
   `);
@@ -132,6 +133,7 @@ function initializeTables() {
   ensureColumn('visits', 'motivo', "TEXT DEFAULT ''");
   ensureColumn('visits', 'dataSaida', 'INTEGER');
   ensureColumn('visits', 'status', "TEXT DEFAULT 'ENTRADA_REGISTRADA'");
+  ensureColumn('visits', 'placa', 'TEXT');
 
   // Bancos antigos não tinham userId. Quando existe exatamente um usuário,
   // podemos vincular os moradores órfãos sem risco de misturar dados. Com

@@ -107,7 +107,7 @@ function decryptHybridPayload(text) {
     decipher.setAuthTag(authTag);
     const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
     const normalized = normalizePayload(JSON.parse(decrypted));
-    if (normalized?.ownerId != null && normalized.ownerId !== Number(parts[1])) return null;
+    if (!normalized || normalized.ownerId !== Number(parts[1])) return null;
     return normalized;
   } catch (_) {
     return null;
@@ -161,6 +161,14 @@ function escapeHtml(value) {
     '"': '&quot;',
     "'": '&#39;'
   }[character]));
+}
+
+function formatBrazilWhatsAppPhone(rawPhone) {
+  const digits = String(rawPhone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  // Números brasileiros locais (DDD + 8 ou 9 dígitos, incluindo DDD 55/RS)
+  // têm até 11 dígitos e precisam do DDI 55. Com 12+ dígitos já incluem DDI.
+  return digits.length <= 11 ? `55${digits}` : digits;
 }
 
 
@@ -366,6 +374,9 @@ function validateVisitInput(body) {
     const phoneDigits = body.telefone.replace(/\D/g, '');
     if (phoneDigits.length < 10 || phoneDigits.length > 15) return 'Telefone inválido';
   }
+  if (body.placa != null && (typeof body.placa !== 'string' || body.placa.length > 16)) {
+    return 'Placa inválida';
+  }
   const validStatuses = new Set(['ENTRADA_REGISTRADA', 'SAIDA_REGISTRADA', 'CANCELADA']);
   if (body.status != null && !validStatuses.has(body.status)) return 'Status inválido';
   return null;
@@ -525,11 +536,8 @@ app.get('/scan/:id_hash', scanRateLimit, validateScanPayload, (req, res) => {
 
     const { name, phone, isOffline, offlineMessage } = decrypted;
     
-    // Formata o número do WhatsApp
-    let cleanPhone = phone.replace(/\D/g, '');
-    if (!cleanPhone.startsWith('55')) {
-      cleanPhone = '55' + cleanPhone;
-    }
+    // Formata o número do WhatsApp preservando DDD 55 (RS)
+    const cleanPhone = formatBrazilWhatsAppPhone(phone);
     
     if (cleanPhone.length < 10 || cleanPhone.length > 15) {
       return res.status(400).send('QR Code sem telefone válido');
@@ -555,17 +563,18 @@ app.get('/scan/:id_hash', scanRateLimit, validateScanPayload, (req, res) => {
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #08090D;
-            --card-bg: rgba(255, 255, 255, 0.025);
-            --primary: #6366F1;
-            --primary-glow: rgba(99, 102, 241, 0.15);
-            --success: #10B981;
-            --success-glow: rgba(16, 185, 129, 0.15);
-            --danger: #EF4444;
-            --danger-glow: rgba(239, 68, 68, 0.15);
-            --text: #F8FAFC;
-            --text-secondary: #94A3B8;
-            --gold: #FFD700;
+            --bg-color: #0E1116;
+            --card-bg: #151A22;
+            --border-color: #262E3C;
+            --primary: #E0A43B;
+            --primary-glow: rgba(224, 164, 59, 0.14);
+            --success: #2DBE88;
+            --success-glow: rgba(45, 190, 136, 0.14);
+            --danger: #E56B6F;
+            --danger-glow: rgba(229, 107, 111, 0.14);
+            --text: #F2F4F7;
+            --text-secondary: #96A2B4;
+            --gold: #E0A43B;
         }
         
         * {
@@ -670,18 +679,16 @@ app.get('/scan/:id_hash', scanRateLimit, validateScanPayload, (req, res) => {
             -webkit-text-fill-color: transparent;
         }
 
-        /* Glassmorphic Card */
+        /* Concierge Card */
         .card {
             width: 100%;
             background: var(--card-bg);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-radius: 30px;
-            padding: 38px 28px;
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 36px 26px;
             text-align: center;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.1);
-            animation: cardEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.55);
+            animation: cardEntrance 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         @keyframes cardEntrance {
@@ -1009,15 +1016,15 @@ app.put('/api/owners/:id', authenticateToken, requireDatabase, (req, res) => {
       const validationError = validateOwnerInput(body);
       if (validationError) return res.status(400).json({ error: validationError });
       const { nome, nomeCondominio, endereco, cep, apartamento, telefone, photoUri, qrCodePayload, dataCadastro, isOffline, offlineMessage, offlineUntil } = body;
-      const normalizedDataCadastro = integerOrNull(dataCadastro) || Date.now();
       const normalizedOfflineUntil = integerOrNull(offlineUntil);
       const normalizedOfflineMessage = typeof offlineMessage === 'string' ? offlineMessage.trim().slice(0, 1000) : '';
   
       // Primeiro, verifique se o morador pertence ao usuário logado
-      const owner = db.prepare('SELECT id FROM owners WHERE id = ? AND userId = ?').get(id, req.user.id);
+      const owner = db.prepare('SELECT id, dataCadastro FROM owners WHERE id = ? AND userId = ?').get(id, req.user.id);
       if (!owner) {
         return res.status(404).json({ error: 'Morador não encontrado ou não pertence a este usuário' });
       }
+      const normalizedDataCadastro = integerOrNull(dataCadastro) || owner.dataCadastro;
   
       const stmt = db.prepare(`
         UPDATE owners SET nome=?, nomeCondominio=?, endereco=?, cep=?, apartamento=?, telefone=?,
@@ -1056,9 +1063,10 @@ app.delete('/api/owners/:id', authenticateToken, requireDatabase, (req, res) => 
   
       const result = db.prepare('DELETE FROM owners WHERE id = ? AND userId = ?').run(id, req.user.id);
   
-      res.json({ message: 'Morador excluído com sucesso', id: parseInt(id) });
+      res.json({ message: 'Morador excluído com sucesso', id });
     } catch (err) {
-      res.status(500).json({ error: 'Erro ao excluir morador' });
+      res.status(err.code === 'PERSISTENT_DATABASE_REQUIRED' ? 503 : 500)
+        .json({ error: err.code === 'PERSISTENT_DATABASE_REQUIRED' ? err.message : 'Erro ao excluir morador' });
     }
 });
   
@@ -1091,11 +1099,12 @@ app.post('/api/visits', authenticateToken, requireDatabase, (req, res) => {
       const body = req.body || {};
       const validationError = validateVisitInput(body);
       if (validationError) return res.status(400).json({ error: validationError });
-      const { ownerId, nome, documento, apartamento, telefone, motivo, dataEntrada, dataSaida, status } = body;
+      const { ownerId, nome, documento, apartamento, telefone, motivo, dataEntrada, dataSaida, status, placa } = body;
       const normalizedOwnerId = Number(ownerId);
       const normalizedDataEntrada = integerOrNull(dataEntrada) || Date.now();
       const normalizedDataSaida = integerOrNull(dataSaida);
       const normalizedStatus = status || 'ENTRADA_REGISTRADA';
+      const normalizedPlaca = typeof placa === 'string' && placa.trim() ? placa.trim().toUpperCase() : null;
       
       // Verifique se o ownerId pertence ao usuário logado
       const owner = db.prepare('SELECT id FROM owners WHERE id = ? AND userId = ?').get(normalizedOwnerId, req.user.id);
@@ -1104,14 +1113,14 @@ app.post('/api/visits', authenticateToken, requireDatabase, (req, res) => {
       }
   
       const stmt = db.prepare(`
-        INSERT INTO visits (ownerId, nome, documento, apartamento, telefone, motivo, dataEntrada, dataSaida, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO visits (ownerId, nome, documento, apartamento, telefone, motivo, dataEntrada, dataSaida, status, placa)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
   
       const result = stmt.run(
         normalizedOwnerId, nome.trim(), typeof documento === 'string' ? documento.trim() : '', apartamento.trim(),
         typeof telefone === 'string' ? telefone.trim() : '', typeof motivo === 'string' ? motivo.trim() : '',
-        normalizedDataEntrada, normalizedDataSaida, normalizedStatus
+        normalizedDataEntrada, normalizedDataSaida, normalizedStatus, normalizedPlaca
       );
 
       res.status(201).json({ id: Number(result.lastInsertRowid) });
@@ -1131,12 +1140,13 @@ app.put('/api/visits/:id', authenticateToken, requireDatabase, (req, res) => {
         const body = req.body || {};
         const validationError = validateVisitInput(body);
         if (validationError) return res.status(400).json({ error: validationError });
-        const { ownerId, nome, documento, apartamento, telefone, motivo, dataEntrada, dataSaida, status } = body;
+        const { ownerId, nome, documento, apartamento, telefone, motivo, dataEntrada, dataSaida, status, placa } = body;
         const normalizedOwnerId = Number(ownerId);
+        const normalizedPlaca = typeof placa === 'string' && placa.trim() ? placa.trim().toUpperCase() : null;
 
         // Verificação de segurança: Garante que a visita a ser atualizada pertence a um morador do usuário logado
         const visit = db.prepare(`
-            SELECT v.id FROM visits v
+            SELECT v.id, v.dataEntrada FROM visits v
             JOIN owners o ON v.ownerId = o.id
             WHERE v.id = ? AND o.userId = ?
         `).get(id, req.user.id);
@@ -1151,14 +1161,14 @@ app.put('/api/visits/:id', authenticateToken, requireDatabase, (req, res) => {
         }
 
         const stmt = db.prepare(`
-            UPDATE visits SET ownerId=?, nome=?, documento=?, apartamento=?, telefone=?, motivo=?, dataEntrada=?, dataSaida=?, status=?
+            UPDATE visits SET ownerId=?, nome=?, documento=?, apartamento=?, telefone=?, motivo=?, dataEntrada=?, dataSaida=?, status=?, placa=?
             WHERE id=?
         `);
 
         stmt.run(
           normalizedOwnerId, nome.trim(), typeof documento === 'string' ? documento.trim() : '', apartamento.trim(),
           typeof telefone === 'string' ? telefone.trim() : '', typeof motivo === 'string' ? motivo.trim() : '',
-          integerOrNull(dataEntrada) || Date.now(), integerOrNull(dataSaida), status || 'ENTRADA_REGISTRADA', id
+          integerOrNull(dataEntrada) || visit.dataEntrada, integerOrNull(dataSaida), status || 'ENTRADA_REGISTRADA', normalizedPlaca, id
         );
 
         res.json({ id });

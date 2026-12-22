@@ -50,7 +50,6 @@ class LocalDataCrypto @Inject constructor() {
     }
 
     fun encryptText(value: String): String {
-        if (value.startsWith(PREFIX)) return value
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         }

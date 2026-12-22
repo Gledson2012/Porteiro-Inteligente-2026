@@ -48,66 +48,27 @@ class ScannerViewModel @Inject constructor(
                         }
                     }
                     
-                    val decryptedJson = br.com.porteirointeligente.util.OfflineCryptoHelper.decryptOwnerData(idPart)
-                    if (decryptedJson != null) {
-                        // Novo formato encriptado: obtemos tudo diretamente do payload de forma offline
-                        val name = decryptedJson.optString("n", "")
-                        val rawPhone = decryptedJson.optString("p", "")
-                        val offlineUntil = try {
-                            decryptedJson.optLong("u", 0L).takeIf { it > 0L }
-                        } catch (_: Exception) {
-                            null
-                        }
-                        val isOffline = decryptedJson.optInt("o", 0) == 1 &&
-                            (offlineUntil == null || System.currentTimeMillis() < offlineUntil)
-                        val offlineMessage = decryptedJson.optString("m", "")
-                        
-                        val digitsOnly = rawPhone.replace(Regex("\\D"), "")
-                        val formattedPhone = if (digitsOnly.startsWith("55")) digitsOnly else "55$digitsOnly"
-                        
-                        val firstName = name.split(" ").firstOrNull() ?: ""
-                        val greeting = if (firstName.isNotBlank()) "Olá $firstName, sou o entregador e estou na portaria." else "Olá, sou o entregador e estou na portaria."
-                        val encodedText = java.net.URLEncoder.encode(greeting, "UTF-8")
-                        val url = "https://wa.me/$formattedPhone?text=$encodedText"
-                        
-                        if (isOffline) {
-                            _uiEvent.emit(ScannerUiEvent.ShowOfflineMessage(offlineMessage, url))
-                        } else {
-                            _uiEvent.emit(ScannerUiEvent.OpenWhatsApp(url))
-                        }
-                        return@launch
+                    // O app não guarda a chave privada do QR. Só usamos o cadastro
+                    // local quando o conteúdo inteiro bate com o QR salvo; caso
+                    // contrário, encaminhamos a URL para o backend validar.
+                    val ownerId = if (idPart.startsWith("v2.")) {
+                        idPart.split('.', limit = 3).getOrNull(1)?.toLongOrNull()
                     } else {
-                        // Compatibilidade local: o ID só é usado junto com uma
-                        // comparação do conteúdo completo do QR salvo.
-                        val ownerId = if (idPart.startsWith("v2.")) {
-                            idPart.split('.', limit = 3).getOrNull(1)?.toLongOrNull()
-                        } else {
-                            idPart.substringBefore("_").toLongOrNull()
-                        }
-                        if (ownerId != null) {
-                            val owner = ownerRepository.getOwnerById(ownerId)
-                            // O ID sozinho não autentica um QR. Só usamos o
-                            // cadastro local quando o conteúdo inteiro bate
-                            // com o QR salvo; caso contrário, o backend deve
-                            // validar o payload criptograficamente.
-                            if (owner != null && owner.qrCodePayload == content) {
-                                targetOwnerId = ownerId
-                                checkLocalOwnerStatus = true
-                                val digitsOnly = owner.telefone.replace(Regex("\\D"), "")
-                                val formattedPhone = if (digitsOnly.startsWith("55")) digitsOnly else "55$digitsOnly"
-                                finalUrl = "https://wa.me/$formattedPhone?text=Olá,%20sou%20o%20entregador%20e%20estou%20na%20portaria."
-                            } else if (idPart.startsWith("v2.") || idPart.isNotBlank()) {
-                                finalUrl = content
-                            }
-                        } else if (idPart.startsWith("v2.")) {
-                            // Outro aparelho pode não ter o morador local. Nesse caso o navegador
-                            // fará a descriptografia no backend configurado com QR_PRIVATE_KEY.
-                            finalUrl = content
+                        idPart.substringBefore("_").toLongOrNull()
+                    }
+                    if (ownerId != null) {
+                        val owner = ownerRepository.getOwnerById(ownerId)
+                        if (owner != null && owner.qrCodePayload == content) {
+                            targetOwnerId = ownerId
+                            checkLocalOwnerStatus = true
+                            val formattedPhone = formatBrazilWhatsAppPhone(owner.telefone)
+                            finalUrl = "https://wa.me/$formattedPhone?text=Olá,%20sou%20o%20entregador%20e%20estou%20na%20portaria."
                         } else if (idPart.isNotBlank()) {
-                            // QR legado: o app não carrega mais a chave simétrica antiga; o
-                            // backend pode tratá-lo enquanto LEGACY_QR_KEY estiver configurada.
                             finalUrl = content
                         }
+                    } else if (idPart.isNotBlank()) {
+                        // Outro aparelho ou QR legado: encaminha ao backend.
+                        finalUrl = content
                     }
                 }
 
@@ -135,8 +96,7 @@ class ScannerViewModel @Inject constructor(
                         try {
                             val json = JsonParser.parseString(decryptedJson).asJsonObject
                             val rawPhone = json.get("phone").asString
-                            val digitsOnly = rawPhone.replace(Regex("\\D"), "")
-                            val phone = if (digitsOnly.startsWith("55")) digitsOnly else "55$digitsOnly"
+                            val phone = formatBrazilWhatsAppPhone(rawPhone)
                             finalUrl = "https://wa.me/$phone?text=Olá,%20sou%20o%20entregador%20e%20estou%20na%20portaria."
                         } catch (e: Exception) {
                             e.printStackTrace()
@@ -163,6 +123,13 @@ class ScannerViewModel @Inject constructor(
                 _uiEvent.emit(ScannerUiEvent.OpenWhatsApp(finalUrl))
             }
         }
+    }
+
+    private fun formatBrazilWhatsAppPhone(rawPhone: String): String {
+        val digitsOnly = rawPhone.replace(Regex("\\D"), "")
+        // Números brasileiros locais (DDD + 8 ou 9 dígitos, inclusive DDD 55/RS)
+        // têm até 11 dígitos e precisam do DDI 55; com 12+ dígitos já incluem DDI.
+        return if (digitsOnly.length <= 11) "55$digitsOnly" else digitsOnly
     }
 
     sealed class ScannerUiEvent {

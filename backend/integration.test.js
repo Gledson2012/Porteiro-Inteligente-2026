@@ -188,6 +188,51 @@ test('QR v2 - Rejeita payload com ID externo divergente do JSON cifrado', async 
   });
 });
 
+test('QR v2 - Preserva DDI 55 em números do DDD 55 (RS) e não duplica quando já possui DDI', async () => {
+  await withServer(async server => {
+    const ddd55Payload = createV2Payload(52, {
+      phone: '55991234567',
+      name: 'Morador RS',
+      isOffline: false
+    });
+    const resDdd55 = await request(server, 'GET', `/scan/${ddd55Payload}`);
+    assert.equal(resDdd55.status, 200);
+    assert.match(resDdd55.body, /wa\.me\/5555991234567/);
+
+    const withDdiPayload = createV2Payload(53, {
+      phone: '5511987654321',
+      name: 'Morador SP',
+      isOffline: false
+    });
+    const resWithDdi = await request(server, 'GET', `/scan/${withDdiPayload}`);
+    assert.equal(resWithDdi.status, 200);
+    assert.match(resWithDdi.body, /wa\.me\/5511987654321/);
+  });
+});
+
+test('QR v2 - Rejeita payload quando ownerId está ausente no JSON cifrado', async () => {
+  await withServer(async server => {
+    const json = JSON.stringify({ p: '11987654321', n: 'Sem ID', o: 0, m: '' });
+    const aesKey = crypto.randomBytes(32);
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', aesKey, iv);
+    const ciphertextWithTag = Buffer.concat([cipher.update(json, 'utf8'), cipher.final(), cipher.getAuthTag()]);
+    const encryptedKey = crypto.publicEncrypt({
+      key: crypto.createPublicKey({
+        key: Buffer.from(fixturePublicKeyDerBase64, 'base64'),
+        format: 'der',
+        type: 'spki'
+      }),
+      padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+      oaepHash: 'sha256'
+    }, aesKey);
+    const payload = ['v2', '77', base64UrlEncode(encryptedKey), base64UrlEncode(iv), base64UrlEncode(ciphertextWithTag)].join('.');
+
+    const res = await request(server, 'GET', `/scan/${payload}`);
+    assert.equal(res.status, 400);
+  });
+});
+
 test('QR v2 - Rejeita payload com dados corrompidos', async () => {
   await withServer(async server => {
     const validPayload = createV2Payload(51, { phone: '11987654321', name: 'Teste' });
@@ -308,14 +353,25 @@ test('CRUD e ownership: usuários não acessam dados de outros', async () => {
     const deleteVisit = (token, id) => request(server, 'DELETE', `/api/visits/${id}`, undefined, authHeader(token));
     const getVisits = token => request(server, 'GET', '/api/visits', undefined, authHeader(token));
 
-    const ownerA = await postOwner(tokenA, ownerPayload({ nome: 'Alice A' }));
+    const ownerA = await postOwner(tokenA, ownerPayload({ nome: 'Alice A', dataCadastro: 1700000000000 }));
     const ownerA2 = await postOwner(tokenA, ownerPayload({ nome: 'Alice B' }));
     const ownerB = await postOwner(tokenB, ownerPayload({ nome: 'Bob B' }));
     assert.equal(ownerA.status, 201);
     assert.equal(ownerA2.status, 201);
     assert.equal(ownerB.status, 201);
 
-    const visit = await postVisit(tokenA, visitPayload({ ownerId: ownerA.body.id, nome: 'Visitante 1' }));
+    const updatedOwnerA = await putOwner(tokenA, ownerA.body.id, ownerPayload({ nome: 'Alice Atualizada' }));
+    assert.equal(updatedOwnerA.status, 200);
+    const ownersAfterPut = await getOwners(tokenA);
+    assert.equal(
+      ownersAfterPut.body.find(o => o.id === ownerA.body.id)?.dataCadastro,
+      1700000000000
+    );
+
+    const visit = await postVisit(
+      tokenA,
+      visitPayload({ ownerId: ownerA.body.id, nome: 'Visitante 1', dataEntrada: 1700000001000, placa: 'abc1d23' })
+    );
     assert.equal(visit.status, 201);
     const visitId = visit.body.id;
 
@@ -349,11 +405,14 @@ test('CRUD e ownership: usuários não acessam dados de outros', async () => {
     const movedVisit = await putVisit(
       tokenA,
       visitId,
-      visitPayload({ ownerId: ownerA2.body.id, nome: 'Visitante 2' })
+      visitPayload({ ownerId: ownerA2.body.id, nome: 'Visitante 2', placa: 'xyz9k88' })
     );
     assert.equal(movedVisit.status, 200);
     const visitsAfterMove = await getVisits(tokenA);
-    assert.ok(visitsAfterMove.body.some(v => v.id === visitId && v.ownerId === ownerA2.body.id));
+    const movedVisitRecord = visitsAfterMove.body.find(v => v.id === visitId);
+    assert.ok(movedVisitRecord && movedVisitRecord.ownerId === ownerA2.body.id);
+    assert.equal(movedVisitRecord.dataEntrada, 1700000001000);
+    assert.equal(movedVisitRecord.placa, 'XYZ9K88');
 
     const putVisitToB = await putVisit(
       tokenA,

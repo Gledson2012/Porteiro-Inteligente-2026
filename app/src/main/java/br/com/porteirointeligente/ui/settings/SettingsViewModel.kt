@@ -17,11 +17,13 @@ import br.com.porteirointeligente.util.PhotoSaver
 import br.com.porteirointeligente.util.ThemeManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -202,20 +204,30 @@ class SettingsViewModel @Inject constructor(
 
     fun deleteAllData() {
         viewModelScope.launch {
-            // Remove também os arquivos que não vivem no Room: fotos, cache de
-            // compartilhamento e preferências de tema/onboarding.
-            _allOwners.value.forEach { owner ->
-                owner.photoUri?.let { runCatching { PhotoSaver.deletePhoto(context, it) } }
-            }
-            runCatching { File(context.filesDir, "profile_photos").deleteRecursively() }
-            runCatching { File(context.cacheDir, "profile_photos_display").deleteRecursively() }
-            runCatching { File(context.cacheDir, "shared_images").deleteRecursively() }
+            withContext(NonCancellable) {
+                // Remove também os arquivos que não vivem no Room: fotos, cache de
+                // compartilhamento e preferências de tema/onboarding.
+                _allOwners.value.forEach { owner ->
+                    owner.photoUri?.let { runCatching { PhotoSaver.deletePhoto(context, it) } }
+                }
+                runCatching { File(context.filesDir, "profile_photos").deleteRecursively() }
+                runCatching { File(context.cacheDir, "profile_photos_display").deleteRecursively() }
+                runCatching { File(context.cacheDir, "shared_images").deleteRecursively() }
+                runCatching {
+                    context.cacheDir.listFiles()?.forEach { file ->
+                        if (file.isFile && (file.name.endsWith(".csv") || file.name.endsWith(".pib"))) {
+                            file.delete()
+                        }
+                    }
+                }
 
-            localDataStore.clearAll()
-            authRepository.deleteAccount()
-            runCatching { ownerSelectionManager.clearSelection() }
-            runCatching { onboardingManager.resetOnboarding() }
-            runCatching { themeManager.clearAll() }
+                localDataStore.clearAll()
+                runCatching { ownerSelectionManager.clearSelection() }
+                runCatching { onboardingManager.resetOnboarding() }
+                runCatching { themeManager.clearAll() }
+                // Por último apaga a conta/token, disparando a saída para Login após toda a limpeza.
+                authRepository.deleteAccount()
+            }
         }
     }
 

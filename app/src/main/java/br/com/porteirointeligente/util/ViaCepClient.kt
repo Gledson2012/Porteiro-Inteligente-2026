@@ -30,9 +30,13 @@ object ViaCepClient {
      * @return CepResult com os dados do endereço, ou com erro=true se não encontrado
      */
     suspend fun consultar(cep: String): CepResult {
+        val normalizedCep = cep.filter { it.isDigit() }
+        if (normalizedCep.length != 8) {
+            return CepResult(cep = cep, logradouro = "", bairro = "", cidade = "", estado = "", erro = true)
+        }
         return withContext(Dispatchers.IO) {
             try {
-                val url = URL("https://viacep.com.br/ws/$cep/json/")
+                val url = URL("https://viacep.com.br/ws/$normalizedCep/json/")
                 val connection = url.openConnection() as HttpURLConnection
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000

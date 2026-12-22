@@ -153,4 +153,41 @@ class ScannerViewModelTest {
         assert((events.first() as ScannerViewModel.ScannerUiEvent.OpenWhatsApp).url == forgedUrl)
         job.cancel()
     }
+
+    @Test
+    fun `v2 local match preserves country code 55 for DDD 55 numbers and avoids duplicating DDI`() = runTest(testDispatcher) {
+        val urlRs = "https://porteiro-inteligente-2026.vercel.app/scan/v2.2.payload-rs"
+        val ownerRs = Owner(
+            id = 2L,
+            nome = "Morador RS",
+            endereco = "Rua Sul",
+            apartamento = "10",
+            telefone = "55991234567",
+            qrCodePayload = urlRs
+        )
+        coEvery { ownerRepository.getOwnerById(2L) } returns ownerRs
+
+        val urlSp = "https://porteiro-inteligente-2026.vercel.app/scan/v2.3.payload-sp"
+        val ownerSp = Owner(
+            id = 3L,
+            nome = "Morador SP",
+            endereco = "Rua Paulista",
+            apartamento = "20",
+            telefone = "5511988887777",
+            qrCodePayload = urlSp
+        )
+        coEvery { ownerRepository.getOwnerById(3L) } returns ownerSp
+
+        val events = mutableListOf<ScannerViewModel.ScannerUiEvent>()
+        val job = launch { viewModel.uiEvent.collect { events.add(it) } }
+
+        viewModel.onQrCodeDetected(urlRs)
+        viewModel.onQrCodeDetected(urlSp)
+        advanceUntilIdle()
+
+        assert(events.size == 2)
+        assert((events[0] as ScannerViewModel.ScannerUiEvent.OpenWhatsApp).url.contains("wa.me/5555991234567"))
+        assert((events[1] as ScannerViewModel.ScannerUiEvent.OpenWhatsApp).url.contains("wa.me/5511988887777"))
+        job.cancel()
+    }
 }
