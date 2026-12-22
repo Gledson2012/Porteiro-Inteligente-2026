@@ -31,9 +31,10 @@ Eles verificam:
 
 ## Lacunas conhecidas
 
-- **Migrações do Room têm teste, mas não executam no CI.** `AppDatabaseMigrationTest` usa
-  `MigrationTestHelper` e cobre 6→7, 7→9 e 6→9, mas está em `androidTest`: roda em
-  emulator/dispositivo, não em `testDebugUnitTest`. Falta um job de CI com emulator.
+- **Migrações do Room executam no CI apenas em PRs.** `AppDatabaseMigrationTest` usa
+  `MigrationTestHelper` e cobre 6→7, 7→9 e 6→9 em `androidTest`; o workflow
+  `.github/workflows/android-build.yml` executa o job `instrumented-tests` (emulator API 34)
+  em `pull_request`, mas ainda não em `push` para `main`/tags.
 - **O codec QR está validado entre Kotlin e Node, mas não a chave de produção.** O fixture
   `backend/testdata/qr-v2-kotlin-fixture.json` foi gerado pela classe Kotlin real e o Node
   decifra via HTTP; usa um par descartável marcado `testOnly`. Falta verificar no deploy se a
@@ -56,12 +57,9 @@ Eles verificam:
 - [x] Teste de neutralização de fórmulas no relatório CSV.
 - [x] Teste de resposta uniforme de login no backend.
 
-## Concluído nesta rodada (2026-12-08)
+## Concluído nesta rodada (2026-12-18)
 
-- [x] Backend: 19/19 testes, 0 skip, com `better-sqlite3` nativo reconstruído.
-- [x] Teste de integração de CRUD/ownership com dois usuários, três owners e uma visita,
-      incluindo 404/403 cruzados e cascata ao excluir owner.
-- [x] Fixture QR v2 gerado pela classe Kotlin real e decifrado pelo backend via HTTP,
-      cobrindo online, offline ativa, offline expirada e adulteração.
-- [x] Testes de rate limit: cota por IP e confiança padrão do proxy na Vercel.
-- [x] Documentação corrigida (migrações, round-trip e `.gitignore`/versão do Android).
+- [x] Backend: **21/21 pass, 0 fail, 0 skip**, incluindo testes de DDD 55/RS, rejeição de `ownerId` ausente no QR v2, preservação de `dataCadastro`/`dataEntrada` em `PUT` e persistência de `placa`.
+- [x] Android (JVM): **79/79 pass, 0 fail, 0 skip** (15 suítes), com novos testes para DDD 55 no `ScannerViewModelTest` e limpeza de `.csv`/`.pib` no `SettingsViewModelTest`.
+- [x] Teste instrumentado adicionado em `LocalDataCryptoTest` para entradas iniciadas por `"v1:"`.
+- [x] Job `backend-tests` adicionado ao GitHub Actions (`.github/workflows/android-build.yml`).

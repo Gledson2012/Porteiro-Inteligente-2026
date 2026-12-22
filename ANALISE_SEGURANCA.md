@@ -12,18 +12,18 @@
 - QR Codes legados sem payload criptográfico válido não são mais resolvidos por ID enumerável.
 - O menu Ajustes oferece exclusão da conta, moradores e visitas locais.
 
-## Verificação executada (2026-12-08)
+## Verificação executada (2026-12-18)
 
-- `npm test`: **19/19 pass, 0 fail, 0 skip** (com `better-sqlite3` nativo reconstruído).
-- Novo teste de integração de CRUD/ownership: dois usuários, três owners e uma visita; valida
-  leitura isolada, 404 em PUT/DELETE alheios, 403 ao criar visita para owner alheio,
-  movimentação entre owners do mesmo usuário, 403 ao mover para owner de outro usuário e
-  cascata ao excluir owner.
-- Fixture QR gerado pela classe Kotlin real e decifrado pelo backend via HTTP: online,
-  offline ativa, offline expirada e adulteração. O par é descartável (`testOnly`).
-- Rate limit: `TRUST_PROXY` passa a valer 1 na Vercel por padrão; testes de cota por IP e de
-  cliente independente. A borda da Vercel sobrescreve XFF; atrás de outra CDN, o IP pode ser
-  o do proxy.
+- `npm --prefix backend test`: **21/21 pass, 0 fail, 0 skip** (com `better-sqlite3` nativo reconstruído e job `backend-tests` no CI).
+- `./gradlew testDebugUnitTest`: **79/79 pass, 0 fail, 0 skip** (15 suítes JVM).
+- Endurecimentos aplicados nesta rodada:
+  - `decryptHybridPayload` exige `ownerId` presente e igual ao segmento da URL em payloads QR v2.
+  - `LocalDataCrypto.encryptText` não ignora mais textos puros que comecem por `"v1:"`.
+  - `SettingsViewModel.deleteAllData()` agora remove relatórios `.csv` e backups `.pib` remanescentes em `cacheDir`.
+  - `PhotoSaver.resolvePhotoUri` restringe leitura ao diretório `profile_photos` (defesa contra path traversal via backup).
+  - `ViaCepClient` valida 8 dígitos antes de montar a URL da consulta.
+  - `index.html` removeu o fallback para `api.qrserver.com`, evitando envio de telefone de moradores a serviço externo.
+  - Workflow de release exige APK assinado (`app-release.apk`) e publica como `PorteiroInteligente.apk`.
 - Riscos residuais: estado em memória por instância (sem Redis/WAF), JWT sem revogação,
   `LEGACY_QR_KEY` e verificação do par de chaves de produção (fora do alcance dos testes locais).
 

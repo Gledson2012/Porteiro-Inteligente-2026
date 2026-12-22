@@ -1,7 +1,7 @@
 # ANÁLISE COMPLETA — Porteiro Inteligente 2026
 
 Proprietário: Gledson Cristi Ribeiro dos Santos (Família Venâncio)
-Versão revisada: 2026-12-08 (atualização pós-testes)
+Versão revisada: 2026-12-18 (correções de release/CI, backend, Android e PWA)
 Escopo: código-fonte, backend, testes automatizados, CI e distribuição
 
 ---
@@ -24,9 +24,8 @@ sem segredo simétrico no APK.
 - Backend Node.js 22: Express, better-sqlite3, bcryptjs, jsonwebtoken, cors
 
 ### Conclusão executada
-- `./gradlew` não rodou (sem Android SDK/gradle daemon neste ambiente); apenas código e
-  testes backend foram verificados na máquina.
-- Backend: `npm test` em `backend/` → **19 pass, 0 skip, 0 fail** (detalhes em seção 4).
+- Android: `./gradlew testDebugUnitTest --no-daemon --console=plain` → **79/79 pass, 0 fail, 0 skip** (15 suítes JVM).
+- Backend: `npm --prefix backend test` → **21/21 pass, 0 fail, 0 skip** (detalhes em seção 4).
 
 ---
 
@@ -115,16 +114,19 @@ de implementação.
   restauração de backup, neutralização de fórmulas CSV, fluxos QR/WhatsApp.
 - **Android (instrumentados)**: migrações Room (6→7, 7→9, 6→9 com `MigrationTestHelper`),
   `AuthRepository` (login/logout/exclusão), UI Compose + Espresso.
-- **Backend**: `npm test` → 19 testes, 19 pass, 0 fail, 0 skip (server 7, integração 10, rate limit 2).
+- **Backend**: `npm --prefix backend test` → 21 testes, 21 pass, 0 fail, 0 skip (server 7, integração 12, rate limit 2).
 
-### 4.2 Resultado executado (`backend/`)
+### 4.2 Resultado executado (`backend/` e Android JVM)
 
 ```
-npm test
-→ 19/19 pass, 0 fail, 0 skip
+npm --prefix backend test
+→ 21/21 pass, 0 fail, 0 skip
+
+./gradlew testDebugUnitTest --no-daemon --console=plain
+→ 79/79 pass, 0 fail, 0 skip (15 suítes)
 ```
 
-Composição: `server.test.js` 7, `integration.test.js` 10 e `rateLimit.test.js` 2.
+Composição do backend: `server.test.js` 7, `integration.test.js` 12 e `rateLimit.test.js` 2.
 
 Entre os 10 de integração, os mais relevantes para esta revisão:
 - envelope QR v2 gerado pelo `OfflineCryptoHelper.kt` (fixture em `backend/testdata/`)
@@ -140,9 +142,9 @@ de build, não falha de código.
 ### 4.3 Gaps documentados
 
 - Migrações do Room: há `AppDatabaseMigrationTest` com `MigrationTestHelper` (6→7, 7→9
-  e 6→9), mas estão em `androidTest` — executam em emulator/dispositivo, não no
-  `testDebugUnitTest` nem no CI. A cobertura de código existe; a execução automatizada
-  continua pendente.
+  e 6→9) em `androidTest`. O workflow `.github/workflows/android-build.yml` já executa
+  `connectedDebugAndroidTest` no job `instrumented-tests` em `pull_request` (API 34),
+  mas não em `push` para `main`.
 - Round-trip QR: o fixture é gerado pela classe Kotlin real e o Node decifra via HTTP,
   validando OAEP SHA-256/MGF1-SHA256, AES-256-GCM, posição da tag, ID e os casos
   online/offline/expirado. O par de chaves é descartável (`testOnly`); a correspondência
@@ -190,27 +192,21 @@ Ordenados por impacto (status atual após esta rodada):
 | 1 | Rate limit em memória, não distribuído | Média | Parcial: `TRUST_PROXY=1` na Vercel por padrão, limites configuráveis e testes de por IP | Limite na borda/Redis com mais de uma instância ou CDN na frente. |
 | 2 | Payload Android×backend | Baixa | Resolvido no codec: fixture do Kotlin decifrado pelo Node via HTTP | Validar o par de chaves de produção no deploy e rodar em dispositivo real. |
 | 3 | Tests instrumentados de UI | Média | Aberto | Compose Test/Espresso para navegação e seletor de arquivos. |
-| 4 | Migrações Room | Média | Parcial: `MigrationTestHelper` cobre 6→7/7→9/6→9, mas roda só em emulator | Executar os testes instrumentados no CI (emulator/device farm). |
+| 4 | Migrações Room | Média | Parcial: `MigrationTestHelper` cobre 6→7/7→9/6→9 e roda no job `instrumented-tests` em PRs | Avaliar execução também em `push` para `main` ou tags de release. |
 | 5 | `BackupManagerTest` usa mock | Baixa | Aberto | Teste de restauração com AES-GCM real em JVM. |
-| 6 | `better-sqlite3` nativo | Baixa (operacional) | Build local reconstruído; suíte 19/19 | Garantir prebuild/compile no pipeline de deploy do backend. |
+| 6 | `better-sqlite3` nativo | Baixa (operacional) | Build local reconstruído; suíte 21/21 + job `backend-tests` no CI | Garantir prebuild/compile no pipeline de deploy do backend. |
 | 7 | Limpeza de `LEGACY_QR_KEY` após reemitir | Alta (pós-migração) | Aberto (operacional) | Checklist de release: reemitir QRs, remover a chave, reinstalar no cliente. |
 | 8 | Docs de versão do Android | Baixa | Resolvido em `6686505` (index.html); README já declarava 6.0 | Manter alinhado ao `minSdk 23`. |
 | 9 | Sem logout explícito no PWA | Baixa | Aberto | Ação de logout/limpeza de sessão no PWA clássico. |
 | 10 | Documentação incorreta sobre `.gitignore`/`ANALISE_*` | Baixa | Corrigido nesta atualização | Revisar os três `ANALISE_*` a cada mudança de teste. |
 ---
 
-## 7. Verificação real executada
+## 7. Verificação real executada (2026-12-18)
 
-- Backend: **19/19 pass, 0 fail, 0 skip**. A suíte inclui os 10 testes de integração
-  (QR v2, XSS, tamper, CRUD/ownership) e 2 de rate limit. O teste de login agora roda
-  depois de reconstruir o binário nativo do `better-sqlite3`.
-- QR Kotlin→Node: o fixture foi gerado pela classe `OfflineCryptoHelper.kt` real
-  (kotlinc 2.4.0) e o backend o decifra via HTTP, cobrindo online, offline ativa,
-  offline expirada e adulteração. A chave é descartável e marcada `testOnly`; o par de
-  produção não é testado aqui.
-- Android: não compilei (sem Android SDK/JDK configurado). Os testes de migração são
-  instrumentados e não executados neste ambiente; os 92 `@Test` de JVM também não foram
-  executados aqui.
+- Backend: **21/21 pass, 0 fail, 0 skip** (inclui DDD 55/RS, rejeição de `ownerId` ausente no QR v2, preservação de `dataCadastro`/`dataEntrada` em `PUT`, persistência de `placa` e CRUD/ownership).
+- Android (JVM): **79/79 pass, 0 fail, 0 skip** em 15 suítes (`./gradlew testDebugUnitTest`), incluindo testes novos de DDD 55 no `ScannerViewModel` e limpeza de `.csv`/`.pib` no `SettingsViewModel.deleteAllData()`.
+- Correções adicionais aplicadas: CI com job `backend-tests` e renomeação validada do APK assinado para `PorteiroInteligente.apk` na release; correção de `LocalDataCrypto` para textos iniciados por `"v1:"`; restrição de diretório em `PhotoSaver.resolvePhotoUri`; validação de 8 dígitos em `ViaCepClient`; thread-safety em `VisitReportExporter`; remoção do fallback `api.qrserver.com` em `index.html`; fallback assíncrono corrigido e cache `v10` em `sw.js`.
+- Redesign de interface ("Concierge Moderno"): nova paleta unificada entre app Android, página `/scan` e PWA (`sw.js` v10), componentização (`ConciergeComponents`, `HomeComponents`, `SettingsDialogs`), remoção de telas/recursos obsoletos (`ProfileScreen`, `bg_badge`, `bottom_nav_menu`) e correções pós-revisão (`NonCancellable` e ordem de limpeza em `SettingsViewModel.deleteAllData()`, exibição de erros em `VisitRegistrationScreen`, `popBackStack` em `RegistrationScreen`, verificação prévia de permissão de câmera em `ScannerScreen` e sanitização do nome do PNG em `QrCodeScreen`).
 
 ---
 
