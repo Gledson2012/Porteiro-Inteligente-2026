@@ -24,8 +24,8 @@ sem segredo simétrico no APK.
 - Backend Node.js 22: Express, better-sqlite3, bcryptjs, jsonwebtoken, cors
 
 ### Conclusão executada
-- Android: `./gradlew testDebugUnitTest --no-daemon --console=plain` → **83/83 pass, 0 fail, 0 skip** (15 suítes JVM).
-- Backend: `npm --prefix backend test` → **22/22 pass, 0 fail, 0 skip** (detalhes em seção 4).
+- Android: `./gradlew testDebugUnitTest --no-daemon --console=plain` → **86/86 pass, 0 fail, 0 skip** (16 suítes JVM).
+- Backend: `npm --prefix backend test` → **23/23 pass, 0 fail, 0 skip** (detalhes em seção 4).
 
 ---
 
@@ -114,19 +114,19 @@ de implementação.
   restauração de backup, neutralização de fórmulas CSV, fluxos QR/WhatsApp.
 - **Android (instrumentados)**: migrações Room (6→7, 7→9, 6→9 com `MigrationTestHelper`),
   `AuthRepository` (login/logout/exclusão), UI Compose + Espresso.
-- **Backend**: `npm --prefix backend test` → 22 testes, 22 pass, 0 fail, 0 skip (server 7, integração 13, rate limit 2).
+- **Backend**: `npm --prefix backend test` → 23 testes, 23 pass, 0 fail, 0 skip (server 8, integração 13, rate limit 2).
 
 ### 4.2 Resultado executado (`backend/` e Android JVM)
 
 ```
 npm --prefix backend test
-→ 22/22 pass, 0 fail, 0 skip
+→ 23/23 pass, 0 fail, 0 skip
 
 ./gradlew testDebugUnitTest --no-daemon --console=plain
-→ 83/83 pass, 0 fail, 0 skip (15 suítes)
+→ 86/86 pass, 0 fail, 0 skip (16 suítes)
 ```
 
-Composição do backend: `server.test.js` 7, `integration.test.js` 13 e `rateLimit.test.js` 2.
+Composição do backend: `server.test.js` 8, `integration.test.js` 13 e `rateLimit.test.js` 2.
 
 Entre os 10 de integração, os mais relevantes para esta revisão:
 - envelope QR v2 gerado pelo `OfflineCryptoHelper.kt` (fixture em `backend/testdata/`)
@@ -194,7 +194,7 @@ Ordenados por impacto (status atual após esta rodada):
 | 3 | Tests instrumentados de UI | Média | Aberto | Compose Test/Espresso para navegação e seletor de arquivos. |
 | 4 | Migrações Room | Média | Parcial: `MigrationTestHelper` cobre 6→7/7→9/6→9 e roda no job `instrumented-tests` em PRs e tags `v*` | Avaliar execução também em `push` para `main` se o tempo de emulador for aceitável. |
 | 5 | `BackupManagerTest` usa mock | Baixa | Resolvido em JVM: cobre AES-GCM/PBKDF2 v3 real, compatibilidade v2 e rejeição de JSON malformado | Manter teste em dispositivo real quando alterar o formato `.pib`. |
-| 6 | `better-sqlite3` nativo | Baixa (operacional) | Build local reconstruído; suíte 22/22 + job `backend-tests` no CI | Garantir prebuild/compile no pipeline de deploy do backend. |
+| 6 | `better-sqlite3` nativo | Baixa (operacional) | Build local reconstruído; suíte 23/23 + job `backend-tests` no CI | Garantir prebuild/compile no pipeline de deploy do backend. |
 | 7 | Limpeza de `LEGACY_QR_KEY` após reemitir | Alta (pós-migração) | Aberto (operacional) | Checklist de release: reemitir QRs, remover a chave, reinstalar no cliente. |
 | 8 | Docs de versão do Android | Baixa | Resolvido em `6686505` (index.html); README já declarava 6.0 | Manter alinhado ao `minSdk 23`. |
 | 9 | Sem logout explícito no PWA | Baixa | Aberto | Ação de logout/limpeza de sessão no PWA clássico. |
@@ -203,12 +203,13 @@ Ordenados por impacto (status atual após esta rodada):
 
 ## 7. Verificação real executada (2026-12-26)
 
-- Backend: **22/22 pass, 0 fail, 0 skip** (`server.test.js` 7, `integration.test.js` 13, `rateLimit.test.js` 2), incluindo validação de limites para `nomeCondominio`, `cep`, `placa` e `status` inválido.
-- Android (JVM): **83/83 pass, 0 fail, 0 skip** em 15 suítes (`./gradlew testDebugUnitTest`), incluindo round-trip real AES-GCM/PBKDF2 (`PI_BACKUP_V3:` e compatibilidade `PI_BACKUP_V2:`), rejeição de JSON malformado no `BackupManagerTest`, remoção de foto órfã em `OwnerManagementViewModelTest` e limpeza de `cacheDir/backups` e `cacheDir/exports` em `SettingsViewModelTest`.
+- Backend: **23/23 pass, 0 fail, 0 skip** (`server.test.js` 8, `integration.test.js` 13, `rateLimit.test.js` 2), incluindo validação de limites para `nomeCondominio`, `cep`, `placa`, `status` inválido e verificação do CSP estrito `script-src 'self'` + `/app.js`.
+- Android (JVM): **86/86 pass, 0 fail, 0 skip** em 16 suítes (`./gradlew testDebugUnitTest`), incluindo `BiometricHelperTest` (`CryptoObject`/validação de `Cipher`), round-trip real AES-GCM/PBKDF2 (`PI_BACKUP_V3:` e compatibilidade `PI_BACKUP_V2:`), rejeição de JSON malformado no `BackupManagerTest`, remoção de foto órfã em `OwnerManagementViewModelTest` e limpeza de `cacheDir/backups` e `cacheDir/exports` em `SettingsViewModelTest`.
 - Endurecimentos e refatorações aplicados:
   - `FileProvider` (`file_paths.xml`) restrito aos subdiretórios `shared_images/`, `backups/` e `exports/` (removendo exposição da raiz de `cacheDir` e `filesDir`).
   - `BackupManager` atualizado com DTOs anuláveis de validação estrita contra falhas de null-safety do Gson e formato `PI_BACKUP_V3:` com identificador explícito de PRF (`PBKDF2WithHmacSHA256`/`SHA1`), mantendo retrocompatibilidade com `PI_BACKUP_V2:`.
-  - `BiometricHelper` endurecido para exigir `BIOMETRIC_STRONG`.
+  - `BiometricHelper` endurecido para exigir `BIOMETRIC_STRONG` vinculado a `BiometricPrompt.CryptoObject` (chave AES-256-GCM no Android Keystore com invalidação por nova biometria e reset controlado após login por senha ou exclusão da conta).
+  - `index.html` desacoplado de JavaScript inline (`app.js` externo + delegação `data-action`/`data-input`/`data-change`), removendo `'unsafe-inline'` de `script-src` no CSP do Express e da Vercel (`vercel.json`), com `sw.js` atualizado para cache `v11`.
   - `OwnerManagementViewModel.deleteOwner()` agora remove a foto do morador em disco (`PhotoSaver.deletePhoto`).
   - `backend/server.js` modularizado em `qrCrypto.js`, `rateLimit.js`, `validators.js` e `scanView.js`, com validação de tamanho em `nomeCondominio`, `cep` e `offlineMessage`.
   - CI (`android-build.yml`) expandido para executar `instrumented-tests` também em tags `v*`, e `README.md` alinhado à árvore Concierge atual.

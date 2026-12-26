@@ -99,7 +99,7 @@ app.use((req, res, next) => {
   } else {
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self' 'unsafe-inline'; base-uri 'self'"
+      "default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; base-uri 'self'; frame-ancestors 'none'"
     );
   }
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -247,8 +247,20 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'index.html'));
 });
 
+app.get('/app.js', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'app.js'));
+});
+
 app.get('/qrcode.min.js', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'qrcode.min.js'));
+});
+
+app.get('/sw.js', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'sw.js'));
+});
+
+app.get('/manifest.webmanifest', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'manifest.webmanifest'));
 });
 
 app.get('/PorteiroInteligente.apk', (req, res) => {

@@ -55,6 +55,6 @@ Eles verificam:
 
 ## Concluído nesta rodada (2026-12-26)
 
-- [x] Backend: **22/22 pass, 0 fail, 0 skip**, incluindo novo teste de limites (`nomeCondominio`, `cep`, `placa`, `status` inválido) após modularização de `backend/server.js`.
-- [x] Android (JVM): **83/83 pass, 0 fail, 0 skip** (15 suítes), com novos testes em `BackupManagerTest` (round-trip real AES-GCM/PBKDF2 `PI_BACKUP_V3:`, compatibilidade `PI_BACKUP_V2:` e rejeição de JSON malformado), `OwnerManagementViewModelTest` (limpeza de foto órfã) e `SettingsViewModelTest` (limpeza de `backups/` e `exports/`).
+- [x] Backend: **23/23 pass, 0 fail, 0 skip**, incluindo novo teste de limites (`nomeCondominio`, `cep`, `placa`, `status` inválido) após modularização de `backend/server.js` e teste de CSP estrito `script-src 'self'` + `/app.js`.
+- [x] Android (JVM): **86/86 pass, 0 fail, 0 skip** (16 suítes), com novos testes em `BiometricHelperTest` (validação criptográfica do `Cipher`/`CryptoObject`), `BackupManagerTest` (round-trip real AES-GCM/PBKDF2 `PI_BACKUP_V3:`, compatibilidade `PI_BACKUP_V2:` e rejeição de JSON malformado), `OwnerManagementViewModelTest` (limpeza de foto órfã) e `SettingsViewModelTest` (limpeza de `backups/` e `exports/`).
 - [x] Job `instrumented-tests` habilitado também em tags `v*` no `.github/workflows/android-build.yml`.

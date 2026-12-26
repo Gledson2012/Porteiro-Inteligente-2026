@@ -28,7 +28,11 @@ function request(server, method, path, body) {
       let responseBody = '';
       response.setEncoding('utf8');
       response.on('data', chunk => { responseBody += chunk; });
-      response.on('end', () => resolve({ status: response.statusCode, body: responseBody }));
+      response.on('end', () => resolve({
+        status: response.statusCode,
+        headers: response.headers,
+        body: responseBody
+      }));
     });
     request.on('error', reject);
     if (payload) request.write(payload);
@@ -183,4 +187,19 @@ test('in-memory SQLite is not treated as persistent on Vercel', () => {
 
   assert.equal(result.status, 0);
   assert.equal(JSON.parse(result.stdout).available, false);
+});
+
+test('landing page enforces strict script-src CSP and serves external app.js', async () => {
+  await withServer(async server => {
+    const landing = await request(server, 'GET', '/');
+    assert.equal(landing.status, 200);
+    const csp = landing.headers['content-security-policy'] || '';
+    assert.match(csp, /script-src 'self'(?:;|$)/);
+    assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
+    assert.doesNotMatch(landing.body, /<script>/i);
+
+    const script = await request(server, 'GET', '/app.js');
+    assert.equal(script.status, 200);
+    assert.match(script.body, /data-action/);
+  });
 });

@@ -14,17 +14,18 @@
 
 ## Verificação executada (2026-12-26)
 
-- `npm --prefix backend test`: **22/22 pass, 0 fail, 0 skip** (com `better-sqlite3` nativo reconstruído e job `backend-tests` no CI).
-- `./gradlew testDebugUnitTest`: **83/83 pass, 0 fail, 0 skip** (15 suítes JVM).
+- `npm --prefix backend test`: **23/23 pass, 0 fail, 0 skip** (com `better-sqlite3` nativo reconstruído e job `backend-tests` no CI).
+- `./gradlew testDebugUnitTest`: **86/86 pass, 0 fail, 0 skip** (16 suítes JVM).
 - Endurecimentos aplicados nesta rodada:
   - `FileProvider` (`file_paths.xml`) restrito apenas aos subdiretórios `shared_images/`, `backups/` e `exports/`, removendo acesso à raiz de `cacheDir` e `filesDir`.
   - `BackupManager` passou a emitir `PI_BACKUP_V3:` com identificador explícito de PRF PBKDF2 (mantendo leitura de `PI_BACKUP_V2:`) e valida os registros restaurados via DTOs anuláveis contra falhas de null-safety do Gson.
-  - `BiometricHelper` exige `BIOMETRIC_STRONG` no `BiometricManager` e no `PromptInfo.Builder`.
+  - `BiometricHelper` exige `BIOMETRIC_STRONG` vinculado a `BiometricPrompt.CryptoObject` (chave AES-256-GCM no Keystore com autenticação por uso e invalidação por nova biometria cadastrada).
+  - `index.html` teve todo o JavaScript e handlers inline movidos para `app.js` (delegação `data-action`), permitindo `script-src 'self'` sem `'unsafe-inline'` no Express e na Vercel (`vercel.json`) e Service Worker `v11`.
   - `OwnerManagementViewModel.deleteOwner()` remove o arquivo de foto do morador em disco (`PhotoSaver.deletePhoto`).
   - `backend/validators.js` passou a limitar `nomeCondominio` (256), `cep` (32) e `offlineMessage` (1000); `backend/server.js` foi modularizado em `qrCrypto.js`, `rateLimit.js`, `validators.js` e `scanView.js`.
   - `SettingsViewModel.deleteAllData()` limpa `cacheDir/backups` e `cacheDir/exports` além dos arquivos legados `.csv`/`.pib`.
 - Riscos residuais: estado em memória por instância (sem Redis/WAF), JWT sem revogação,
-  `LEGACY_QR_KEY`, biometria ainda sem `CryptoObject` vinculado ao Keystore e verificação do par de chaves de produção (fora do alcance dos testes locais).
+  `LEGACY_QR_KEY` e verificação do par de chaves de produção (fora do alcance dos testes locais).
 
 ## Compatibilidade legada
 
