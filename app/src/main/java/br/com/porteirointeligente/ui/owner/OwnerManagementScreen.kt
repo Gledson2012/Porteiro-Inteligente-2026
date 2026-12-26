@@ -1,6 +1,7 @@
 package br.com.porteirointeligente.ui.owner
 
 import android.widget.Toast
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,17 +21,16 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PersonOff
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -50,6 +51,17 @@ import br.com.porteirointeligente.ui.components.ConciergeAvatar
 import br.com.porteirointeligente.ui.components.ConciergeCard
 import br.com.porteirointeligente.ui.components.ConciergeEmptyState
 import br.com.porteirointeligente.ui.components.ConciergeStatusPill
+import br.com.porteirointeligente.ui.theme.BrutalCoral
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.BrutalYellowDark
+import br.com.porteirointeligente.ui.theme.BrutalYellowLight
+import br.com.porteirointeligente.ui.theme.LocalIsDarkBrutalTheme
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialog
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogCancelButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import br.com.porteirointeligente.util.StringUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,35 +81,52 @@ fun OwnerManagementScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Moradores", style = MaterialTheme.typography.titleLarge)
-                        if (ownerCount != null) {
-                            Text(
-                                text = "$ownerCount perfil(is) • toque para ativar",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text("Moradores", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                            if (ownerCount != null) {
+                                Text(
+                                    text = "$ownerCount PERFIL(IS) • TOQUE PARA ATIVAR",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                HorizontalDivider(
+                    thickness = NeoBrutalTokens.BorderWidth,
+                    color = NeoBrutalTokens.borderColor
+                )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToRegister,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = MaterialTheme.shapes.medium
+                containerColor = BrutalYellow,
+                contentColor = BrutalInk,
+                shape = MaterialTheme.shapes.medium,
+                elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                modifier = Modifier
+                    .padding(end = 4.dp, bottom = 4.dp)
+                    .neoBrutalShadow(
+                        shadowColor = NeoBrutalTokens.shadowColor,
+                        offsetX = 4.dp,
+                        offsetY = 4.dp,
+                        cornerRadius = 8.dp
+                    )
+                    .border(NeoBrutalTokens.BorderWidth, BrutalInk, MaterialTheme.shapes.medium)
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = "Novo morador")
             }
@@ -156,28 +185,25 @@ fun OwnerManagementScreen(
     }
 
     pendingDelete?.let { owner ->
-        AlertDialog(
+        NeoBrutalDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Excluir morador") },
             text = {
                 Text("Tem certeza que deseja excluir ${owner.nome}? Esta ação não pode ser desfeita.")
             },
             confirmButton = {
-                TextButton(
+                NeoBrutalDialogButton(
+                    text = "Excluir",
                     onClick = {
                         viewModel.deleteOwner(owner.id)
                         pendingDelete = null
                         Toast.makeText(context, "${owner.nome} excluído", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Excluir")
-                }
+                    containerColor = BrutalCoral
+                )
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text("Cancelar")
-                }
+                NeoBrutalDialogCancelButton(onClick = { pendingDelete = null })
             }
         )
     }
@@ -191,10 +217,11 @@ private fun OwnerCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val selectedContainer = if (LocalIsDarkBrutalTheme.current) BrutalYellowDark else BrutalYellowLight
     ConciergeCard(
         onClick = onSelect,
-        borderColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-        else MaterialTheme.colorScheme.outlineVariant,
+        containerColor = if (isSelected) selectedContainer else MaterialTheme.colorScheme.surface,
+        borderColor = NeoBrutalTokens.borderColor,
         contentPadding = PaddingValues(14.dp)
     ) {
         Row(

@@ -8,9 +8,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +25,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -37,6 +45,10 @@ import br.com.porteirointeligente.ui.owner.OwnerManagementScreen
 import br.com.porteirointeligente.ui.owner.QrCodeScreen
 import br.com.porteirointeligente.ui.scanner.ScannerScreen
 import br.com.porteirointeligente.ui.settings.SettingsScreen
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import br.com.porteirointeligente.ui.visit.VisitHistoryScreen
 import br.com.porteirointeligente.ui.visit.VisitRegistrationScreen
 
@@ -65,11 +77,11 @@ fun MainScreenNavGraph(
             ) {
                 Column {
                     HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant
+                        thickness = NeoBrutalTokens.BorderWidth,
+                        color = NeoBrutalTokens.borderColor
                     )
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        containerColor = MaterialTheme.colorScheme.surface,
                         tonalElevation = 0.dp
                     ) {
                         bottomNavItems.forEachIndexed { index, item ->
@@ -83,16 +95,42 @@ fun MainScreenNavGraph(
 
                             NavigationBarItem(
                                 icon = {
-                                    Icon(
-                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.label,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                    if (selected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(end = 2.dp, bottom = 2.dp)
+                                                .neoBrutalShadow(
+                                                    shadowColor = NeoBrutalTokens.shadowColor,
+                                                    offsetX = 2.dp,
+                                                    offsetY = 2.dp,
+                                                    cornerRadius = 6.dp
+                                                )
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(BrutalYellow)
+                                                .border(1.5.dp, BrutalInk, RoundedCornerShape(6.dp))
+                                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = item.selectedIcon,
+                                                contentDescription = item.label,
+                                                tint = BrutalInk,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    } else {
+                                        Icon(
+                                            imageVector = item.unselectedIcon,
+                                            contentDescription = item.label,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
                                 },
                                 label = {
                                     Text(
-                                        text = item.label,
-                                        style = MaterialTheme.typography.labelSmall
+                                        text = item.label.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Black else FontWeight.Bold
                                     )
                                 },
                                 selected = selected,
@@ -111,11 +149,11 @@ fun MainScreenNavGraph(
                                     }
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    selectedIconColor = BrutalInk,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                    indicatorColor = Color.Transparent
                                 )
                             )
                         }

@@ -2,6 +2,7 @@ package br.com.porteirointeligente.ui.visit
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,12 +29,11 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +42,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -63,6 +62,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.porteirointeligente.ui.components.ConciergeCard
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialog
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogCancelButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -114,7 +120,7 @@ fun VisitRegistrationScreen(
     }
 
     if (showSuccessDialog) {
-        AlertDialog(
+        NeoBrutalDialog(
             onDismissRequest = {
                 showSuccessDialog = false
                 onNavigateBack()
@@ -144,7 +150,8 @@ fun VisitRegistrationScreen(
                 }
             },
             confirmButton = {
-                Button(
+                NeoBrutalDialogButton(
+                    text = "Avisar no WhatsApp",
                     onClick = {
                         showSuccessDialog = false
                         val digits = (successOwnerPhone ?: "").filter { it.isDigit() }
@@ -161,19 +168,16 @@ fun VisitRegistrationScreen(
                         }
                         onNavigateBack()
                     }
-                ) {
-                    Text("Avisar no WhatsApp")
-                }
+                )
             },
             dismissButton = {
-                TextButton(
+                NeoBrutalDialogCancelButton(
+                    text = "Concluir",
                     onClick = {
                         showSuccessDialog = false
                         onNavigateBack()
                     }
-                ) {
-                    Text("Concluir")
-                }
+                )
             }
         )
     }
@@ -181,26 +185,37 @@ fun VisitRegistrationScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Nova visita", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            text = "Identificação de entrada na portaria",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Nova visita",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = "IDENTIFICAÇÃO DE ENTRADA NA PORTARIA",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                HorizontalDivider(
+                    thickness = NeoBrutalTokens.BorderWidth,
+                    color = NeoBrutalTokens.borderColor
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -214,7 +229,7 @@ fun VisitRegistrationScreen(
         ) {
             val fieldColors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                unfocusedBorderColor = NeoBrutalTokens.borderColor
             )
 
             ConciergeCard(contentPadding = PaddingValues(16.dp)) {
@@ -356,11 +371,32 @@ fun VisitRegistrationScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     QUICK_MOTIVES.forEach { preset ->
+                        val isSelected = motivo.equals(preset, ignoreCase = true)
                         FilterChip(
-                            selected = motivo.equals(preset, ignoreCase = true),
+                            selected = isSelected,
                             onClick = { motivo = preset },
-                            label = { Text(preset, style = MaterialTheme.typography.labelSmall) },
-                            shape = MaterialTheme.shapes.small
+                            label = {
+                                Text(
+                                    text = preset.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Black
+                                )
+                            },
+                            shape = MaterialTheme.shapes.small,
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isSelected,
+                                borderColor = NeoBrutalTokens.borderColor,
+                                selectedBorderColor = BrutalInk,
+                                borderWidth = NeoBrutalTokens.ThinBorderWidth,
+                                selectedBorderWidth = NeoBrutalTokens.BorderWidth
+                            ),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                selectedContainerColor = BrutalYellow,
+                                selectedLabelColor = BrutalInk
+                            )
                         )
                     }
                 }
@@ -387,18 +423,20 @@ fun VisitRegistrationScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.errorContainer
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(NeoBrutalTokens.ThinBorderWidth, NeoBrutalTokens.borderColor)
                 ) {
                     Text(
                         text = (uiState as VisitRegistrationUIState.Error).message,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(12.dp)
                     )
                 }
             }
 
-            Button(
+            NeoBrutalButton(
                 onClick = {
                     focusManager.clearFocus()
                     viewModel.registrarVisita(nome, documento, apartamento, telefone, motivo, placa)
@@ -406,26 +444,21 @@ fun VisitRegistrationScreen(
                 enabled = uiState !is VisitRegistrationUIState.Loading,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    .height(54.dp)
             ) {
                 if (uiState is VisitRegistrationUIState.Loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
+                        color = BrutalInk,
+                        strokeWidth = 2.5.dp
                     )
                 } else {
                     Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Registrar entrada",
+                        text = "REGISTRAR ENTRADA",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Black
                     )
                 }
             }

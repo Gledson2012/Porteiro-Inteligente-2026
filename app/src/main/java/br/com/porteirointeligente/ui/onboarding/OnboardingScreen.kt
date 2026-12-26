@@ -3,6 +3,7 @@ package br.com.porteirointeligente.ui.onboarding
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,19 +18,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -40,6 +37,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.porteirointeligente.ui.theme.BrutalCyanLight
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalMintLight
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTagButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import kotlinx.coroutines.launch
 
 private data class OnboardingPage(
@@ -47,8 +52,7 @@ private data class OnboardingPage(
     val icon: ImageVector,
     val title: String,
     val description: String,
-    val accent: Color,
-    val accentContainer: Color
+    val blockColor: Color
 )
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -64,29 +68,27 @@ fun OnboardingScreen(
             icon = Icons.Outlined.QrCode2,
             title = "QR Code criptografado",
             description = "Seu código único abre o WhatsApp direto para entregas sem expor seu telefone em placas físicas.",
-            accent = MaterialTheme.colorScheme.primary,
-            accentContainer = MaterialTheme.colorScheme.primaryContainer
+            blockColor = BrutalYellow
         ),
         OnboardingPage(
             badge = "LIVRO DIGITAL",
-            icon = Icons.Outlined.FactCheck,
+            icon = Icons.AutoMirrored.Outlined.FactCheck,
             title = "Controle de visitas ágil",
             description = "Registre entradas, saídas e placas Mercosul em segundos com busca instantânea e exportação em CSV.",
-            accent = MaterialTheme.colorScheme.secondary,
-            accentContainer = MaterialTheme.colorScheme.secondaryContainer
+            blockColor = BrutalMintLight
         ),
         OnboardingPage(
             badge = "MODO AUSENTE",
             icon = Icons.Outlined.NotificationsOff,
             title = "Recados quando não estiver",
             description = "Ative o modo ausente por 1h, 4h ou até amanhã e oriente entregadores automaticamente ao escanear.",
-            accent = MaterialTheme.colorScheme.tertiary,
-            accentContainer = MaterialTheme.colorScheme.tertiaryContainer
+            blockColor = BrutalCyanLight
         )
     )
 
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val isLastPage = pagerState.currentPage == pages.size - 1
+    val inkBorder = NeoBrutalTokens.borderColor
 
     Column(
         modifier = Modifier
@@ -98,20 +100,27 @@ fun OnboardingScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Porteiro Inteligente",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "PORTEIRO INTELIGENTE",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onBackground
             )
             if (!isLastPage) {
-                TextButton(onClick = onOnboardingFinished) {
+                NeoBrutalTagButton(
+                    onClick = onOnboardingFinished,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    borderColor = inkBorder
+                ) {
                     Text(
-                        text = "Pular",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "PULAR",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -140,17 +149,18 @@ fun OnboardingScreen(
                     val selected = pagerState.currentPage == index
                     Box(
                         modifier = Modifier
-                            .size(width = if (selected) 24.dp else 8.dp, height = 8.dp)
-                            .clip(CircleShape)
+                            .size(width = if (selected) 28.dp else 12.dp, height = 10.dp)
+                            .clip(RoundedCornerShape(3.dp))
                             .background(
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant
+                                if (selected) BrutalYellow
+                                else MaterialTheme.colorScheme.surface
                             )
+                            .border(1.5.dp, inkBorder, RoundedCornerShape(3.dp))
                     )
                 }
             }
 
-            Button(
+            NeoBrutalButton(
                 onClick = {
                     if (isLastPage) {
                         onOnboardingFinished()
@@ -165,17 +175,12 @@ fun OnboardingScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    .height(54.dp)
             ) {
                 Text(
-                    text = if (isLastPage) "Começar" else "Próximo",
+                    text = if (isLastPage) "COMEÇAR AGORA" else "PRÓXIMO",
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Black
                 )
             }
         }
@@ -184,43 +189,69 @@ fun OnboardingScreen(
 
 @Composable
 private fun OnboardingPageContent(page: OnboardingPage) {
+    val inkBorder = NeoBrutalTokens.borderColor
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp),
+            .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            modifier = Modifier.size(112.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = page.accentContainer,
-            border = BorderStroke(1.dp, page.accent.copy(alpha = 0.25f))
+            modifier = Modifier
+                .padding(end = 5.dp, bottom = 5.dp)
+                .size(116.dp)
+                .neoBrutalShadow(
+                    shadowColor = NeoBrutalTokens.shadowColor,
+                    offsetX = 5.dp,
+                    offsetY = 5.dp,
+                    cornerRadius = 12.dp
+                ),
+            shape = RoundedCornerShape(12.dp),
+            color = page.blockColor,
+            border = BorderStroke(2.5.dp, BrutalInk)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = page.icon,
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = page.accent
+                    modifier = Modifier.size(52.dp),
+                    tint = BrutalInk
                 )
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(26.dp))
 
-        Text(
-            text = page.badge,
-            style = MaterialTheme.typography.labelSmall,
-            color = page.accent,
-            fontWeight = FontWeight.SemiBold
-        )
+        Surface(
+            modifier = Modifier
+                .padding(end = 2.dp, bottom = 2.dp)
+                .neoBrutalShadow(
+                    shadowColor = NeoBrutalTokens.shadowColor,
+                    offsetX = 2.dp,
+                    offsetY = 2.dp,
+                    cornerRadius = 6.dp
+                ),
+            shape = RoundedCornerShape(6.dp),
+            color = page.blockColor,
+            border = BorderStroke(1.5.dp, inkBorder)
+        ) {
+            Text(
+                text = page.badge,
+                style = MaterialTheme.typography.labelSmall,
+                color = BrutalInk,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(14.dp))
 
         Text(
             text = page.title,
             style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )

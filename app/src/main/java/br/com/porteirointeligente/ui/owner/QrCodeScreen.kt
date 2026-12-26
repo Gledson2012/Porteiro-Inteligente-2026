@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,6 +91,12 @@ import br.com.porteirointeligente.ui.components.ConciergeCard
 import br.com.porteirointeligente.ui.components.ConciergeEmptyState
 import br.com.porteirointeligente.ui.components.ConciergeStatusPill
 import br.com.porteirointeligente.ui.components.ShimmerProfileCard
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalMintLight
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import java.io.File
 import java.io.FileOutputStream
 
@@ -104,25 +111,33 @@ fun QrCodeScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "QR Code",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "Acesso direto e criptografado via WhatsApp",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "QR Code",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "ENVELOPE CRIPTOGRAFADO • WHATSAPP",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                HorizontalDivider(
+                    thickness = NeoBrutalTokens.BorderWidth,
+                    color = NeoBrutalTokens.borderColor
+                )
+            }
         }
     ) { padding ->
         when (val state = uiState) {
@@ -215,7 +230,10 @@ fun QrCodeScreen(
                         }
 
                         Spacer(Modifier.height(16.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        HorizontalDivider(
+                            thickness = NeoBrutalTokens.ThinBorderWidth,
+                            color = NeoBrutalTokens.borderColor
+                        )
                         Spacer(Modifier.height(20.dp))
 
                         Column(
@@ -225,12 +243,19 @@ fun QrCodeScreen(
                             if (state.qrCode != null) {
                                 Surface(
                                     modifier = Modifier
-                                        .size(236.dp)
-                                        .clip(MaterialTheme.shapes.large)
+                                        .padding(end = 6.dp, bottom = 6.dp)
+                                        .size(240.dp)
+                                        .neoBrutalShadow(
+                                            shadowColor = NeoBrutalTokens.shadowColor,
+                                            offsetX = 6.dp,
+                                            offsetY = 6.dp,
+                                            cornerRadius = 10.dp
+                                        )
+                                        .clip(RoundedCornerShape(10.dp))
                                         .clickable { showZoomDialog = true },
-                                    shape = MaterialTheme.shapes.large,
+                                    shape = RoundedCornerShape(10.dp),
                                     color = Color.White,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    border = BorderStroke(2.5.dp, BrutalInk)
                                 ) {
                                     Box(
                                         modifier = Modifier.padding(14.dp),
@@ -245,7 +270,7 @@ fun QrCodeScreen(
                                     }
                                 }
 
-                                Spacer(Modifier.height(10.dp))
+                                Spacer(Modifier.height(12.dp))
 
                                 Row(
                                     modifier = Modifier
@@ -258,23 +283,24 @@ fun QrCodeScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.ZoomIn,
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
+                                        modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                     Text(
-                                        text = "Toque no código para ampliar",
-                                        style = MaterialTheme.typography.labelMedium,
+                                        text = "TOQUE NO CÓDIGO PARA AMPLIAR",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Black,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
 
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(10.dp))
 
                             Surface(
                                 shape = MaterialTheme.shapes.small,
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                border = BorderStroke(NeoBrutalTokens.ThinBorderWidth, NeoBrutalTokens.borderColor)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -284,13 +310,14 @@ fun QrCodeScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.Link,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
                                         text = BuildConfig.PUBLIC_ORIGIN.removePrefix("https://") + "/scan",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -301,7 +328,7 @@ fun QrCodeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
+                        NeoBrutalButton(
                             onClick = {
                                 state.qrCode?.let { bitmap ->
                                     shareQrCode(context, bitmap, state.owner)
@@ -309,37 +336,33 @@ fun QrCodeScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
-                            shape = MaterialTheme.shapes.medium,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
+                                .height(48.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("Enviar", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                            Text("ENVIAR", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, maxLines = 1)
                         }
 
-                        FilledTonalButton(
+                        NeoBrutalButton(
                             onClick = {
                                 state.qrCode?.let { bitmap ->
                                     saveQrCodeToGallery(context, bitmap, state.owner)
                                 }
                             },
+                            containerColor = BrutalMintLight,
+                            contentColor = BrutalInk,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
-                            shape = MaterialTheme.shapes.medium,
+                                .height(48.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("Salvar PNG", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                            Text("SALVAR", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, maxLines = 1)
                         }
 
-                        OutlinedButton(
+                        NeoBrutalButton(
                             onClick = {
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(
@@ -347,16 +370,16 @@ fun QrCodeScreen(
                                 )
                                 Toast.makeText(context, "Link copiado", Toast.LENGTH_SHORT).show()
                             },
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
-                            shape = MaterialTheme.shapes.medium,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                .height(48.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("Copiar", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                            Text("COPIAR", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, maxLines = 1)
                         }
                     }
 
@@ -368,22 +391,31 @@ fun QrCodeScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .padding(end = 2.dp, bottom = 2.dp)
+                                    .size(40.dp)
+                                    .neoBrutalShadow(
+                                        shadowColor = NeoBrutalTokens.shadowColor,
+                                        offsetX = 2.dp,
+                                        offsetY = 2.dp,
+                                        cornerRadius = 6.dp
+                                    )
                                     .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                    .background(BrutalYellow)
+                                    .border(NeoBrutalTokens.ThinBorderWidth, BrutalInk, MaterialTheme.shapes.small),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Shield,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(19.dp)
+                                    tint = BrutalInk,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Privacidade LGPD",
+                                    text = "PRIVACIDADE LGPD",
                                     style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Black,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
@@ -401,9 +433,20 @@ fun QrCodeScreen(
                 if (showZoomDialog && state.qrCode != null) {
                     Dialog(onDismissRequest = { showZoomDialog = false }) {
                         Surface(
-                            shape = MaterialTheme.shapes.extraLarge,
+                            shape = MaterialTheme.shapes.large,
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            border = BorderStroke(NeoBrutalTokens.BorderWidth, NeoBrutalTokens.borderColor),
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 4.dp, bottom = 4.dp)
+                                .neoBrutalShadow(
+                                    shadowColor = NeoBrutalTokens.shadowColor,
+                                    offsetX = 5.dp,
+                                    offsetY = 5.dp,
+                                    cornerRadius = 10.dp
+                                )
                         ) {
                             Column(
                                 modifier = Modifier
@@ -430,8 +473,14 @@ fun QrCodeScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    IconButton(onClick = { showZoomDialog = false }) {
-                                        Icon(Icons.Outlined.Close, contentDescription = "Fechar")
+                                    IconButton(
+                                        onClick = { showZoomDialog = false },
+                                        modifier = Modifier
+                                            .clip(MaterialTheme.shapes.small)
+                                            .background(BrutalYellow)
+                                            .border(NeoBrutalTokens.BorderWidth, BrutalInk, MaterialTheme.shapes.small)
+                                    ) {
+                                        Icon(Icons.Outlined.Close, contentDescription = "Fechar", tint = BrutalInk)
                                     }
                                 }
 
@@ -458,12 +507,11 @@ fun QrCodeScreen(
                                     textAlign = TextAlign.Center
                                 )
 
-                                Button(
+                                NeoBrutalButton(
                                     onClick = { showZoomDialog = false },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.medium
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Fechar")
+                                    Text("Fechar", fontWeight = FontWeight.Black)
                                 }
                             }
                         }

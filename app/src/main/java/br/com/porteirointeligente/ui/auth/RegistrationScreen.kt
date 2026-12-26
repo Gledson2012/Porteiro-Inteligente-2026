@@ -27,8 +27,6 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +59,11 @@ import androidx.navigation.NavController
 import br.com.porteirointeligente.ui.components.ConciergeCard
 import br.com.porteirointeligente.ui.navigation.Login
 import br.com.porteirointeligente.ui.navigation.Register
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalMintLight
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 
 @Composable
 fun RegistrationScreen(
@@ -81,6 +84,8 @@ fun RegistrationScreen(
         }
     }
 
+    val inkBorder = NeoBrutalTokens.borderColor
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -89,33 +94,42 @@ fun RegistrationScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 28.dp),
+            .padding(horizontal = 22.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         Surface(
-            modifier = Modifier.size(64.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f))
+            modifier = Modifier
+                .padding(end = 4.dp, bottom = 4.dp)
+                .size(68.dp)
+                .neoBrutalShadow(
+                    shadowColor = NeoBrutalTokens.shadowColor,
+                    offsetX = 4.dp,
+                    offsetY = 4.dp,
+                    cornerRadius = 10.dp
+                ),
+            shape = RoundedCornerShape(10.dp),
+            color = BrutalMintLight,
+            border = BorderStroke(NeoBrutalTokens.BorderWidth, BrutalInk)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Outlined.PersonAdd,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(30.dp)
+                    tint = BrutalInk,
+                    modifier = Modifier.size(32.dp)
                 )
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
 
         Text(
             text = "Criar conta local",
             style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -125,11 +139,12 @@ fun RegistrationScreen(
         Text(
             text = "Seus dados ficam cifrados apenas neste aparelho",
             style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(26.dp))
 
         ConciergeCard(contentPadding = PaddingValues(20.dp)) {
             OutlinedTextField(
@@ -142,7 +157,7 @@ fun RegistrationScreen(
                     Icon(
                         imageVector = Icons.Outlined.Person,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -157,7 +172,7 @@ fun RegistrationScreen(
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    unfocusedBorderColor = inkBorder
                 )
             )
 
@@ -173,7 +188,7 @@ fun RegistrationScreen(
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 trailingIcon = {
@@ -181,7 +196,7 @@ fun RegistrationScreen(
                         Icon(
                             imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                             contentDescription = if (passwordVisible) "Ocultar senha" else "Mostrar senha",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -201,7 +216,7 @@ fun RegistrationScreen(
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    unfocusedBorderColor = inkBorder
                 )
             )
 
@@ -210,11 +225,13 @@ fun RegistrationScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.errorContainer
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(NeoBrutalTokens.ThinBorderWidth, inkBorder)
                 ) {
                     Text(
                         text = (registrationState as RegistrationState.Error).message,
                         style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(12.dp),
                         textAlign = TextAlign.Center
@@ -222,34 +239,27 @@ fun RegistrationScreen(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(22.dp))
 
-            Button(
+            NeoBrutalButton(
                 onClick = {
                     focusManager.clearFocus()
                     viewModel.register(username, password)
                 },
                 enabled = registrationState !is RegistrationState.Loading && username.isNotBlank() && password.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                modifier = Modifier.fillMaxWidth()
             ) {
                 if (registrationState is RegistrationState.Loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
+                        color = BrutalInk,
+                        strokeWidth = 2.5.dp
                     )
                 } else {
                     Text(
-                        text = "Criar conta",
+                        text = "CRIAR CONTA",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Black
                     )
                 }
             }
@@ -264,6 +274,7 @@ fun RegistrationScreen(
             Text(
                 text = "Já tem uma conta?",
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             TextButton(
@@ -277,8 +288,9 @@ fun RegistrationScreen(
                 }
             ) {
                 Text(
-                    text = "Fazer login",
+                    text = "FAZER LOGIN",
                     style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
                 )
             }

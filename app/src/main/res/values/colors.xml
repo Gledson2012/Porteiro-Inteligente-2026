@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Concierge Moderno & Limpo -->
-    <color name="primary">#A87114</color>
-    <color name="primary_dark">#7D520B</color>
-    <color name="primary_light">#F6EBD5</color>
-    <color name="accent">#0F8A62</color>
+    <!-- Neobrutalismo 2026 -->
+    <color name="primary">#111111</color>
+    <color name="primary_dark">#000000</color>
+    <color name="primary_light">#FFD400</color>
+    <color name="accent">#00E599</color>
 
-    <color name="background">#F6F5F0</color>
+    <color name="background">#F6F1E3</color>
     <color name="surface">#FFFFFF</color>
-    <color name="error">#C23B47</color>
+    <color name="error">#FF5252</color>
 
-    <color name="text_primary">#16191F</color>
-    <color name="text_secondary">#5A6372</color>
+    <color name="text_primary">#111111</color>
+    <color name="text_secondary">#3D3B36</color>
 
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="status_online">#0F8A62</color>
-    <color name="status_offline">#C23B47</color>
+    <color name="status_online">#007A52</color>
+    <color name="status_offline">#B81D24</color>
 </resources>

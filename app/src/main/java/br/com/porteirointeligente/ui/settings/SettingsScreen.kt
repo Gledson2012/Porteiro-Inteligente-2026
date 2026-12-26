@@ -41,7 +41,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -54,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.porteirointeligente.BuildConfig
@@ -61,6 +61,8 @@ import br.com.porteirointeligente.ui.components.AppSignature
 import br.com.porteirointeligente.ui.components.ConciergeCard
 import br.com.porteirointeligente.ui.components.ConciergeListRow
 import br.com.porteirointeligente.ui.components.ConciergeSectionHeader
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.NeoBrutalToggle
 import br.com.porteirointeligente.util.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -136,25 +138,33 @@ fun SettingsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Ajustes",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "Privacidade, modo ausente e backup local",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Ajustes",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "PRIVACIDADE • MODO AUSENTE • BACKUP",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                HorizontalDivider(
+                    thickness = NeoBrutalTokens.BorderWidth,
+                    color = NeoBrutalTokens.borderColor
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -171,9 +181,9 @@ fun SettingsScreen(
                 ConciergeListRow(
                     title = "Tema",
                     subtitle = when (themeState) {
-                        AppTheme.SYSTEM -> "Seguir o sistema"
-                        AppTheme.LIGHT -> "Claro (Off-white)"
-                        AppTheme.DARK -> "Escuro (Grafite)"
+                        AppTheme.SYSTEM -> "Seguir o sistema (Neobrutalismo)"
+                        AppTheme.LIGHT -> "Claro (Papel Neobrutal)"
+                        AppTheme.DARK -> "Escuro (Carvão Neobrutal)"
                     },
                     leadingIcon = Icons.Outlined.DarkMode,
                     trailing = {
@@ -195,7 +205,7 @@ fun SettingsScreen(
                         subtitle = "Adaptar paleta ao papel de parede (Material You)",
                         leadingIcon = Icons.Outlined.ColorLens,
                         trailing = {
-                            Switch(
+                            NeoBrutalToggle(
                                 checked = dynamicColorState,
                                 onCheckedChange = viewModel::setDynamicColor
                             )
@@ -214,7 +224,7 @@ fun SettingsScreen(
                     leadingTint = MaterialTheme.colorScheme.secondary,
                     leadingContainer = MaterialTheme.colorScheme.secondaryContainer,
                     trailing = {
-                        Switch(
+                        NeoBrutalToggle(
                             checked = biometricLoginState,
                             onCheckedChange = viewModel::setBiometricLogin
                         )
@@ -231,7 +241,7 @@ fun SettingsScreen(
                     leadingTint = MaterialTheme.colorScheme.secondary,
                     leadingContainer = MaterialTheme.colorScheme.secondaryContainer,
                     trailing = {
-                        Switch(
+                        NeoBrutalToggle(
                             checked = flagSecureState,
                             onCheckedChange = viewModel::setFlagSecure
                         )
@@ -272,7 +282,7 @@ fun SettingsScreen(
                         leadingTint = if (isOffline) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         leadingContainer = if (isOffline) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
                         trailing = {
-                            Switch(
+                            NeoBrutalToggle(
                                 checked = isOffline,
                                 onCheckedChange = { enabled ->
                                     viewModel.updateOfflineStatus(

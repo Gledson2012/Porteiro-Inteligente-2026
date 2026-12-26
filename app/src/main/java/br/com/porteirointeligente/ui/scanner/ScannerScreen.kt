@@ -21,6 +21,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,14 +42,11 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,8 +71,14 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import br.com.porteirointeligente.ui.components.ConciergeEmptyState
-import br.com.porteirointeligente.ui.theme.ConciergeAmberDark
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialog
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogCancelButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
 import br.com.porteirointeligente.ui.theme.ScannerOverlay
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import br.com.porteirointeligente.util.FeedbackHelper
 import br.com.porteirointeligente.util.QrCodeAnalyzer
 import kotlinx.coroutines.flow.collectLatest
@@ -216,30 +220,48 @@ fun ScannerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    val scanButtonShape = RoundedCornerShape(8.dp)
                     IconButton(
                         onClick = onNavigateBack,
                         modifier = Modifier
+                            .padding(end = 2.dp, bottom = 2.dp)
+                            .neoBrutalShadow(
+                                shadowColor = NeoBrutalTokens.shadowColor,
+                                offsetX = 3.dp,
+                                offsetY = 3.dp,
+                                cornerRadius = 8.dp
+                            )
                             .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.45f))
+                            .clip(scanButtonShape)
+                            .background(BrutalYellow)
+                            .border(NeoBrutalTokens.BorderWidth, BrutalInk, scanButtonShape)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Voltar",
-                            tint = Color.White
+                            tint = BrutalInk
                         )
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color.Black.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 2.dp, bottom = 2.dp)
+                            .neoBrutalShadow(
+                                shadowColor = NeoBrutalTokens.shadowColor,
+                                offsetX = 2.dp,
+                                offsetY = 2.dp,
+                                cornerRadius = 6.dp
+                            )
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(BrutalYellow)
+                            .border(NeoBrutalTokens.BorderWidth, BrutalInk, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            text = "Leitor de QR Code",
+                            text = "LEITOR DE QR CODE",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            fontWeight = FontWeight.Black,
+                            color = BrutalInk
                         )
                     }
 
@@ -249,17 +271,26 @@ fun ScannerScreen(
                             camera?.cameraControl?.enableTorch(isTorchOn)
                         },
                         modifier = Modifier
+                            .padding(end = 2.dp, bottom = 2.dp)
+                            .neoBrutalShadow(
+                                shadowColor = NeoBrutalTokens.shadowColor,
+                                offsetX = 3.dp,
+                                offsetY = 3.dp,
+                                cornerRadius = 8.dp
+                            )
                             .size(44.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isTorchOn) ConciergeAmberDark
-                                else Color.Black.copy(alpha = 0.45f)
+                            .clip(scanButtonShape)
+                            .background(if (isTorchOn) BrutalYellow else Color(0xFF23252E))
+                            .border(
+                                NeoBrutalTokens.BorderWidth,
+                                if (isTorchOn) BrutalInk else Color(0xFFF4F1E8),
+                                scanButtonShape
                             )
                     ) {
                         Icon(
                             imageVector = if (isTorchOn) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff,
                             contentDescription = if (isTorchOn) "Desligar lanterna" else "Ligar lanterna",
-                            tint = if (isTorchOn) Color.Black else Color.White
+                            tint = if (isTorchOn) BrutalInk else Color(0xFFF4F1E8)
                         )
                     }
                 }
@@ -286,7 +317,7 @@ fun ScannerScreen(
                                 }
                                 .background(
                                     Brush.horizontalGradient(
-                                        colors = listOf(Color.Transparent, ConciergeAmberDark, Color.Transparent)
+                                        colors = listOf(Color.Transparent, BrutalYellow, Color.Transparent)
                                     )
                                 )
                         )
@@ -345,19 +376,27 @@ fun ScannerScreen(
     }
 
     showOfflineDialog?.let { (message, url) ->
-        AlertDialog(
+        NeoBrutalDialog(
             onDismissRequest = {
                 showOfflineDialog = null
                 isScanning = true
             },
-            title = { Text("Morador ausente") },
+            title = {
+                Text(
+                    text = "Morador ausente",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black
+                )
+            },
             text = {
                 Text(
-                    message.ifBlank { "O morador está ausente no momento e pode não responder de imediato." }
+                    text = message.ifBlank { "O morador está ausente no momento e pode não responder de imediato." },
+                    style = MaterialTheme.typography.bodyMedium
                 )
             },
             confirmButton = {
-                Button(
+                NeoBrutalDialogButton(
+                    text = "Abrir mesmo assim",
                     onClick = {
                         showOfflineDialog = null
                         try {
@@ -368,19 +407,16 @@ fun ScannerScreen(
                             isScanning = true
                         }
                     }
-                ) {
-                    Text("Abrir mesmo assim")
-                }
+                )
             },
             dismissButton = {
-                TextButton(
+                NeoBrutalDialogCancelButton(
+                    text = "Voltar",
                     onClick = {
                         showOfflineDialog = null
                         onNavigateBack()
                     }
-                ) {
-                    Text("Voltar")
-                }
+                )
             }
         )
     }
@@ -399,14 +435,16 @@ private fun androidx.compose.foundation.layout.BoxScope.ScannerCorner(alignment:
             modifier = Modifier
                 .width(barThickness)
                 .height(barLength)
-                .background(ConciergeAmberDark, RoundedCornerShape(2.dp))
+                .background(BrutalYellow, RoundedCornerShape(2.dp))
+                .border(1.dp, BrutalInk, RoundedCornerShape(2.dp))
                 .align(alignment)
         )
         Box(
             modifier = Modifier
                 .width(barLength)
                 .height(barThickness)
-                .background(ConciergeAmberDark, RoundedCornerShape(2.dp))
+                .background(BrutalYellow, RoundedCornerShape(2.dp))
+                .border(1.dp, BrutalInk, RoundedCornerShape(2.dp))
                 .align(alignment)
         )
     }

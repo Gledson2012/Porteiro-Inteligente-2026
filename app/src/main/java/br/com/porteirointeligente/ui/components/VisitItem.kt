@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Badge
@@ -30,12 +28,9 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +55,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.porteirointeligente.domain.model.Visit
 import br.com.porteirointeligente.domain.model.VisitStatus
+import br.com.porteirointeligente.ui.theme.BrutalCoralLight
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalMint
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -86,6 +87,7 @@ fun VisitItem(
         VisitStatus.CANCELADA -> MaterialTheme.colorScheme.errorContainer
     }
     val statusLabel = visit.status.displayName()
+    val inkBorder = NeoBrutalTokens.borderColor
 
     val rotationAngle by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -122,17 +124,26 @@ fun VisitItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            val badgeShape = RoundedCornerShape(8.dp)
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(statusContainer),
+                    .padding(end = 2.dp, bottom = 2.dp)
+                    .size(44.dp)
+                    .neoBrutalShadow(
+                        shadowColor = NeoBrutalTokens.shadowColor,
+                        offsetX = 2.dp,
+                        offsetY = 2.dp,
+                        cornerRadius = 8.dp
+                    )
+                    .clip(badgeShape)
+                    .background(statusContainer)
+                    .border(NeoBrutalTokens.ThinBorderWidth, inkBorder, badgeShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = initials,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Black,
                     color = statusAccent
                 )
             }
@@ -145,6 +156,7 @@ fun VisitItem(
                     Text(
                         text = visit.nome,
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -166,12 +178,13 @@ fun VisitItem(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(7.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -185,19 +198,29 @@ fun VisitItem(
                     Text(
                         text = relativeTime,
                         style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            Icon(
-                imageVector = Icons.Outlined.ExpandMore,
-                contentDescription = if (expanded) "Recolher" else "Expandir",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            Box(
                 modifier = Modifier
-                    .size(20.dp)
-                    .graphicsLayer { rotationZ = rotationAngle }
-            )
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(1.dp, inkBorder, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ExpandMore,
+                    contentDescription = if (expanded) "Recolher" else "Expandir",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .graphicsLayer { rotationZ = rotationAngle }
+                )
+            }
         }
 
         AnimatedVisibility(visible = expanded) {
@@ -207,7 +230,7 @@ fun VisitItem(
                     .padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(thickness = NeoBrutalTokens.ThinBorderWidth, color = inkBorder)
                 Spacer(modifier = Modifier.height(2.dp))
 
                 VisitDetailRow(
@@ -258,22 +281,20 @@ fun VisitItem(
 
                 val canCheckout = visit.status == VisitStatus.ENTRADA_REGISTRADA && onRegistrarSaida != null
                 if (canCheckout || onDelete != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (canCheckout) {
-                            Button(
+                            NeoBrutalButton(
                                 onClick = { onRegistrarSaida?.invoke(visit) },
+                                containerColor = BrutalMint,
+                                contentColor = BrutalInk,
+                                shadowOffset = 2.5.dp,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(42.dp),
-                                shape = MaterialTheme.shapes.small,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondary,
-                                    contentColor = MaterialTheme.colorScheme.onSecondary
-                                ),
+                                    .height(44.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp)
                             ) {
                                 Icon(
@@ -282,18 +303,20 @@ fun VisitItem(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Registrar saída", style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    text = "REGISTRAR SAÍDA",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Black
+                                )
                             }
                         }
                         if (onDelete != null) {
-                            OutlinedButton(
+                            NeoBrutalButton(
                                 onClick = { onDelete.invoke(visit) },
-                                modifier = Modifier.height(42.dp),
-                                shape = MaterialTheme.shapes.small,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
+                                containerColor = BrutalCoralLight,
+                                contentColor = BrutalInk,
+                                shadowOffset = 2.5.dp,
+                                modifier = Modifier.height(44.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp)
                             ) {
                                 Icon(
@@ -303,7 +326,11 @@ fun VisitItem(
                                 )
                                 if (!canCheckout) {
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Excluir", style = MaterialTheme.typography.labelMedium)
+                                    Text(
+                                        text = "EXCLUIR",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Black
+                                    )
                                 }
                             }
                         }
@@ -317,7 +344,15 @@ fun VisitItem(
 @Composable
 fun MercosulPlateBadge(plate: String, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.border(1.dp, Color(0xFF1E293B), RoundedCornerShape(4.dp)),
+        modifier = modifier
+            .padding(end = 2.dp, bottom = 2.dp)
+            .neoBrutalShadow(
+                shadowColor = BrutalInk,
+                offsetX = 2.dp,
+                offsetY = 2.dp,
+                cornerRadius = 4.dp
+            )
+            .border(1.5.dp, BrutalInk, RoundedCornerShape(4.dp)),
         shape = RoundedCornerShape(4.dp),
         color = Color.White
     ) {
@@ -325,23 +360,23 @@ fun MercosulPlateBadge(plate: String, modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .background(Color(0xFF003399))
-                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                    .padding(horizontal = 6.dp, vertical = 1.dp)
             ) {
                 Text(
                     text = "BRASIL",
                     color = Color.White,
                     fontSize = 6.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.8.sp
                 )
             }
             Text(
                 text = plate.uppercase(),
-                color = Color(0xFF111827),
+                color = BrutalInk,
                 fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
             )
         }
     }
@@ -361,18 +396,19 @@ private fun VisitDetailRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(16.dp)
         )
         Text(
             text = "$label:",
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

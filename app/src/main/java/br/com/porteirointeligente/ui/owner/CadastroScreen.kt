@@ -3,7 +3,9 @@ package br.com.porteirointeligente.ui.owner
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +68,10 @@ import androidx.compose.ui.unit.dp
 import br.com.porteirointeligente.ui.components.AppSignature
 import br.com.porteirointeligente.ui.components.ConciergeAvatar
 import br.com.porteirointeligente.ui.components.ConciergeCard
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
 import br.com.porteirointeligente.util.PhotoSaver
 import br.com.porteirointeligente.util.ViaCepClient
 import kotlinx.coroutines.Dispatchers
@@ -156,35 +163,43 @@ fun CadastroScreen(
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+        unfocusedBorderColor = NeoBrutalTokens.borderColor
     )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = if (isEditing) "Editar morador" else "Novo morador",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            text = "Gere o QR Code criptografado para WhatsApp",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = if (isEditing) "Editar morador" else "Novo morador",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                text = "QR CODE CRIPTOGRAFADO • WHATSAPP",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                HorizontalDivider(
+                    thickness = NeoBrutalTokens.BorderWidth,
+                    color = NeoBrutalTokens.borderColor
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -215,15 +230,16 @@ fun CadastroScreen(
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(BrutalYellow)
+                                .border(1.5.dp, BrutalInk, RoundedCornerShape(6.dp))
                                 .align(Alignment.BottomEnd),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.CameraAlt,
                                 contentDescription = "Selecionar foto",
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = BrutalInk,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -397,18 +413,20 @@ fun CadastroScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.errorContainer
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(NeoBrutalTokens.ThinBorderWidth, NeoBrutalTokens.borderColor)
                 ) {
                     Text(
                         text = (uiState as OwnerRegistrationUIState.Error).message,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(12.dp)
                     )
                 }
             }
 
-            Button(
+            NeoBrutalButton(
                 onClick = {
                     val isNomeInvalid = nome.isBlank()
                     val isEnderecoInvalid = endereco.isBlank()
@@ -433,26 +451,21 @@ fun CadastroScreen(
                 enabled = uiState !is OwnerRegistrationUIState.Loading,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    .height(54.dp)
             ) {
                 if (uiState is OwnerRegistrationUIState.Loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
+                        color = BrutalInk,
+                        strokeWidth = 2.5.dp
                     )
                 } else {
                     Icon(Icons.Outlined.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (isEditing) "Salvar e atualizar QR" else "Salvar e gerar QR",
+                        text = if (isEditing) "SALVAR E ATUALIZAR QR" else "SALVAR E GERAR QR",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Black
                     )
                 }
             }

@@ -9,14 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +25,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import br.com.porteirointeligente.BuildConfig
 import br.com.porteirointeligente.domain.model.Owner
+import br.com.porteirointeligente.ui.theme.BrutalCoral
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialog
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogCancelButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalRadioButton
 import br.com.porteirointeligente.util.AppTheme
 import br.com.porteirointeligente.util.BackupManager
 import java.util.Calendar
@@ -40,15 +40,15 @@ internal fun ThemePickerDialog(
     onSelect: (AppTheme) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text("Aparência") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val options = listOf(
-                    AppTheme.SYSTEM to "Seguir o sistema",
-                    AppTheme.LIGHT to "Claro (Off-white)",
-                    AppTheme.DARK to "Escuro (Grafite)"
+                    AppTheme.SYSTEM to "Seguir o sistema (Neobrutalismo)",
+                    AppTheme.LIGHT to "Claro (Papel Neobrutal)",
+                    AppTheme.DARK to "Escuro (Carvão Neobrutal)"
                 )
                 options.forEach { (theme, label) ->
                     Row(
@@ -58,7 +58,7 @@ internal fun ThemePickerDialog(
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        NeoBrutalRadioButton(
                             selected = currentTheme == theme,
                             onClick = { onSelect(theme) }
                         )
@@ -72,7 +72,7 @@ internal fun ThemePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar") }
+            NeoBrutalDialogButton(text = "Fechar", onClick = onDismiss)
         }
     )
 }
@@ -84,7 +84,7 @@ internal fun OwnerPickerDialog(
     onSelect: (Long) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text("Selecionar morador") },
         text = {
@@ -97,7 +97,7 @@ internal fun OwnerPickerDialog(
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        NeoBrutalRadioButton(
                             selected = owner.id == selectedOwnerId,
                             onClick = { onSelect(owner.id) }
                         )
@@ -116,7 +116,7 @@ internal fun OwnerPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar") }
+            NeoBrutalDialogButton(text = "Fechar", onClick = onDismiss)
         }
     )
 }
@@ -129,7 +129,7 @@ internal fun OfflineMessageDialog(
 ) {
     var message by remember(initialMessage) { mutableStateOf(initialMessage) }
 
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text("Mensagem de ausência") },
         text = {
@@ -152,12 +152,10 @@ internal fun OfflineMessageDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(message.trim()) }) {
-                Text("Salvar")
-            }
+            NeoBrutalDialogButton(text = "Salvar", onClick = { onConfirm(message.trim()) })
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            NeoBrutalDialogCancelButton(onClick = onDismiss)
         }
     )
 }
@@ -185,7 +183,7 @@ internal fun OfflineDurationDialog(
         "Tempo indeterminado" to null
     )
 
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text("Duração da ausência") },
         text = {
@@ -204,7 +202,7 @@ internal fun OfflineDurationDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            NeoBrutalDialogButton(text = "Cancelar", onClick = onDismiss)
         }
     )
 }
@@ -217,7 +215,7 @@ internal fun BackupPassphraseDialog(
     var passphrase by remember { mutableStateOf("") }
     val valid = passphrase.length >= BackupManager.MIN_PASSPHRASE_LENGTH
 
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text("Criptografar backup") },
         text = {
@@ -241,15 +239,14 @@ internal fun BackupPassphraseDialog(
             }
         },
         confirmButton = {
-            Button(
+            NeoBrutalDialogButton(
+                text = "Gerar backup",
                 onClick = { onConfirm(passphrase) },
                 enabled = valid
-            ) {
-                Text("Gerar backup")
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            NeoBrutalDialogCancelButton(onClick = onDismiss)
         }
     )
 }
@@ -261,7 +258,7 @@ internal fun RestorePassphraseDialog(
 ) {
     var passphrase by remember { mutableStateOf("") }
 
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text("Restaurar backup") },
         text = {
@@ -284,12 +281,13 @@ internal fun RestorePassphraseDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(passphrase.ifBlank { null }) }) {
-                Text("Escolher arquivo")
-            }
+            NeoBrutalDialogButton(
+                text = "Escolher arquivo",
+                onClick = { onConfirm(passphrase.ifBlank { null }) }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            NeoBrutalDialogCancelButton(onClick = onDismiss)
         }
     )
 }
@@ -302,30 +300,26 @@ internal fun DestructiveConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
-            Button(
+            NeoBrutalDialogButton(
+                text = confirmLabel,
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                Text(confirmLabel)
-            }
+                containerColor = BrutalCoral
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            NeoBrutalDialogCancelButton(onClick = onDismiss)
         }
     )
 }
 
 @Composable
 internal fun AboutAppDialog(onDismiss: () -> Unit) {
-    AlertDialog(
+    NeoBrutalDialog(
         onDismissRequest = onDismiss,
         title = { Text("Porteiro Inteligente") },
         text = {
@@ -348,7 +342,7 @@ internal fun AboutAppDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar") }
+            NeoBrutalDialogButton(text = "Fechar", onClick = onDismiss)
         }
     )
 }

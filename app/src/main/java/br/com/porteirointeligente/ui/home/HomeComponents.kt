@@ -1,6 +1,7 @@
 package br.com.porteirointeligente.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,17 +22,13 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +44,15 @@ import br.com.porteirointeligente.ui.components.ConciergeAvatar
 import br.com.porteirointeligente.ui.components.ConciergeCard
 import br.com.porteirointeligente.ui.components.ConciergeMetricCard
 import br.com.porteirointeligente.ui.components.ConciergeStatusPill
+import br.com.porteirointeligente.ui.theme.BrutalCoral
+import br.com.porteirointeligente.ui.theme.BrutalCyan
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalMint
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTagButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 
 @Composable
 internal fun ConciergePortariaCard(
@@ -60,262 +66,283 @@ internal fun ConciergePortariaCard(
 ) {
     var ownerMenuExpanded by remember { mutableStateOf(false) }
     val isOffline = selectedOwner?.isCurrentlyOffline() == true
+    val inkBorder = NeoBrutalTokens.borderColor
 
-    ConciergeCard(contentPadding = PaddingValues(18.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            ConciergeStatusPill(
-                label = if (isOffline) "Ausente" else "Portaria ativa",
-                accentColor = if (isOffline) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
-                containerColor = if (isOffline) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
-            )
+    ConciergeCard(contentPadding = PaddingValues(0.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .background(if (isOffline) BrutalCoral else BrutalYellow)
+        )
+        HorizontalDivider(
+            thickness = NeoBrutalTokens.ThinBorderWidth,
+            color = inkBorder
+        )
 
-            if (allOwners.size > 1) {
-                Box {
-                    Surface(
-                        onClick = { ownerMenuExpanded = true },
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                ConciergeStatusPill(
+                    label = if (isOffline) "Ausente" else "Portaria ativa",
+                    accentColor = if (isOffline) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
+                    containerColor = if (isOffline) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
+                )
+
+                if (allOwners.size > 1) {
+                    Box {
+                        NeoBrutalTagButton(
+                            onClick = { ownerMenuExpanded = true },
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            borderColor = inkBorder
                         ) {
                             Text(
-                                text = "Trocar morador",
+                                text = "TROCAR",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Icon(
                                 imageVector = Icons.Outlined.KeyboardArrowDown,
                                 contentDescription = "Trocar morador",
                                 modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                    }
 
-                    DropdownMenu(
-                        expanded = ownerMenuExpanded,
-                        onDismissRequest = { ownerMenuExpanded = false }
-                    ) {
-                        allOwners.forEach { owner ->
+                        DropdownMenu(
+                            expanded = ownerMenuExpanded,
+                            onDismissRequest = { ownerMenuExpanded = false }
+                        ) {
+                            allOwners.forEach { owner ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(owner.nome, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                text = "Apto ${owner.apartamento}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    },
+                                    leadingIcon = {
+                                        if (owner.id == selectedOwner?.id) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        onSelectOwner(owner.id)
+                                        ownerMenuExpanded = false
+                                    }
+                                )
+                            }
+                            HorizontalDivider()
                             DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(owner.nome, fontWeight = FontWeight.Medium)
-                                        Text(
-                                            text = "Apto ${owner.apartamento}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                },
+                                text = { Text("Gerenciar moradores", fontWeight = FontWeight.Bold) },
                                 leadingIcon = {
-                                    if (owner.id == selectedOwner?.id) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+                                    Icon(Icons.Outlined.Groups, contentDescription = null)
                                 },
                                 onClick = {
-                                    onSelectOwner(owner.id)
                                     ownerMenuExpanded = false
+                                    onManageOwners()
                                 }
                             )
                         }
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = { Text("Gerenciar moradores") },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Groups, contentDescription = null)
-                            },
-                            onClick = {
-                                ownerMenuExpanded = false
-                                onManageOwners()
-                            }
+                    }
+                } else if (selectedOwner != null) {
+                    NeoBrutalTagButton(
+                        onClick = onManageOwners,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        borderColor = inkBorder
+                    ) {
+                        Text(
+                            text = "MORADORES",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
-            } else if (selectedOwner != null) {
-                TextButton(
-                    onClick = onManageOwners,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "Moradores",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
-        }
 
-        Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        if (selectedOwner != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onManageOwners)
-            ) {
-                ConciergeAvatar(
-                    name = selectedOwner.nome,
-                    photoUri = selectedOwner.photoUri,
-                    size = 46.dp
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = selectedOwner.nome,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val unitInfo = buildString {
-                        if (selectedOwner.apartamento.isNotBlank()) {
-                            append("Apto ${selectedOwner.apartamento}")
-                        }
-                        if (selectedOwner.nomeCondominio.isNotBlank()) {
-                            if (isNotEmpty()) append(" • ")
-                            append(selectedOwner.nomeCondominio)
-                        }
-                    }.ifBlank { "Morador ativo" }
-                    Text(
-                        text = unitInfo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        } else {
-            Text(
-                text = "Configure o primeiro morador",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Cadastre um perfil para emitir o QR Code criptografado e vincular visitas.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        if (isOffline) {
-            Spacer(modifier = Modifier.height(14.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f))
-            ) {
+            if (selectedOwner != null) {
                 Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .clickable(onClick = onManageOwners)
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.NotificationsOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    ConciergeAvatar(
+                        name = selectedOwner.nome,
+                        photoUri = selectedOwner.photoUri,
+                        size = 48.dp
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = selectedOwner?.offlineMessage?.takeIf { it.isNotBlank() }
-                                ?: "Recado de ausência ativo nas leituras do QR.",
+                            text = selectedOwner.nome,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val unitInfo = buildString {
+                            if (selectedOwner.apartamento.isNotBlank()) {
+                                append("Apto ${selectedOwner.apartamento}")
+                            }
+                            if (selectedOwner.nomeCondominio.isNotBlank()) {
+                                if (isNotEmpty()) append(" • ")
+                                append(selectedOwner.nomeCondominio)
+                            }
+                        }.ifBlank { "Morador ativo" }
+                        Text(
+                            text = unitInfo,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            maxLines = 2,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(
-                        onClick = onSetOnline,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                }
+            } else {
+                Text(
+                    text = "Configure o primeiro morador",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Cadastre um perfil para emitir o QR Code criptografado e vincular visitas.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (isOffline) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 2.dp, bottom = 2.dp)
+                        .neoBrutalShadow(
+                            shadowColor = NeoBrutalTokens.shadowColor,
+                            offsetX = 2.dp,
+                            offsetY = 2.dp,
+                            cornerRadius = 8.dp
+                        ),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(NeoBrutalTokens.ThinBorderWidth, inkBorder)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "Ficar online",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.NotificationsOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = selectedOwner?.offlineMessage?.takeIf { it.isNotBlank() }
+                                    ?: "Recado de ausência ativo nas leituras do QR.",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        NeoBrutalTagButton(
+                            onClick = onSetOnline,
+                            containerColor = BrutalYellow,
+                            borderColor = BrutalInk
+                        ) {
+                            Text(
+                                text = "ONLINE",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Black,
+                                color = BrutalInk
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-        if (selectedOwner == null) {
-            Button(
-                onClick = onManageOwners,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Cadastrar morador", style = MaterialTheme.typography.labelLarge)
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = onRegisterVisit,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
+            if (selectedOwner == null) {
+                NeoBrutalButton(
+                    onClick = onManageOwners,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Nova visita", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "CADASTRAR MORADOR",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Black
+                    )
                 }
-
-                OutlinedButton(
-                    onClick = onScan,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Ler QR", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    NeoBrutalButton(
+                        onClick = onRegisterVisit,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "NOVA VISITA",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1
+                        )
+                    }
+
+                    NeoBrutalButton(
+                        onClick = onScan,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
+                    ) {
+                        Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "LER QR",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -332,12 +359,12 @@ internal fun StatsOverviewRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ConciergeMetricCard(
             value = "$totalVisitsToday",
-            label = "Visitas hoje",
-            accentColor = MaterialTheme.colorScheme.primary,
+            label = "Hoje",
+            accentColor = BrutalYellow,
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClick = onViewHistory)
@@ -345,16 +372,15 @@ internal fun StatsOverviewRow(
         ConciergeMetricCard(
             value = "$activeVisitsCount",
             label = "No local",
-            accentColor = if (activeVisitsCount > 0) MaterialTheme.colorScheme.secondary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            accentColor = BrutalMint,
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClick = onViewHistory)
         )
         ConciergeMetricCard(
             value = "$totalOwners",
-            label = "Moradores",
-            accentColor = MaterialTheme.colorScheme.onSurface,
+            label = "Perfis",
+            accentColor = BrutalCyan,
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClick = onManageOwners)

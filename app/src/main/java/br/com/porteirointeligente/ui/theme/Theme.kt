@@ -9,30 +9,34 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+val LocalIsDarkBrutalTheme = staticCompositionLocalOf { false }
+
 private val DarkColorScheme = darkColorScheme(
-    primary = ConciergeAmberDark,
-    onPrimary = Color(0xFF1A1205),
-    primaryContainer = ConciergeAmberContainerD,
-    onPrimaryContainer = ConciergeAmberOnContainerD,
-    secondary = ConciergeEmeraldDark,
-    onSecondary = Color(0xFF061A12),
-    secondaryContainer = ConciergeEmeraldContainerD,
-    onSecondaryContainer = ConciergeEmeraldOnContainerD,
-    tertiary = ConciergeSlateBlueDark,
-    onTertiary = Color(0xFF081A2A),
-    tertiaryContainer = ConciergeSlateBlueContainerD,
-    onTertiaryContainer = ConciergeSlateBlueOnContainerD,
-    error = Color(0xFFE56B6F),
-    onError = Color(0xFF2B080B),
-    errorContainer = Color(0xFF3A161A),
-    onErrorContainer = Color(0xFFFFD6D9),
+    primary = BrutalYellow,
+    onPrimary = BrutalInk,
+    primaryContainer = BrutalYellowDark,
+    onPrimaryContainer = BrutalYellow,
+    secondary = BrutalMint,
+    onSecondary = BrutalInk,
+    secondaryContainer = BrutalMintDark,
+    onSecondaryContainer = BrutalMint,
+    tertiary = BrutalCyan,
+    onTertiary = BrutalInk,
+    tertiaryContainer = BrutalCyanDark,
+    onTertiaryContainer = BrutalCyan,
+    error = BrutalCoral,
+    onError = BrutalInk,
+    errorContainer = BrutalCoralDark,
+    onErrorContainer = Color(0xFFFFD6D6),
     background = SurfaceDark,
     onBackground = TextOnDark,
     surface = SurfaceContainerDark,
@@ -41,34 +45,34 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerLow = SurfaceContainerLowD,
     surfaceContainer = SurfaceContainerDark,
     surfaceContainerHigh = SurfaceElevated,
-    surfaceContainerHighest = Color(0xFF252D3B),
+    surfaceContainerHighest = Color(0xFF2F3342),
     surfaceVariant = SurfaceElevated,
     onSurfaceVariant = TextSecondaryDark,
     outline = OutlineDark,
     outlineVariant = OutlineVariantDark,
     inverseSurface = SurfaceLight,
     inverseOnSurface = TextOnLight,
-    inversePrimary = ConciergeAmberLight,
+    inversePrimary = BrutalCobalt,
     surfaceTint = Color.Transparent
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = ConciergeAmberLight,
+    primary = BrutalCobalt,
     onPrimary = Color.White,
-    primaryContainer = ConciergeAmberContainerL,
-    onPrimaryContainer = ConciergeAmberOnContainerL,
-    secondary = ConciergeEmeraldLight,
+    primaryContainer = BrutalYellow,
+    onPrimaryContainer = BrutalInk,
+    secondary = BrutalMintDeep,
     onSecondary = Color.White,
-    secondaryContainer = ConciergeEmeraldContainerL,
-    onSecondaryContainer = ConciergeEmeraldOnContainerL,
-    tertiary = ConciergeSlateBlueLight,
+    secondaryContainer = BrutalMintLight,
+    onSecondaryContainer = BrutalInk,
+    tertiary = BrutalCyanDeep,
     onTertiary = Color.White,
-    tertiaryContainer = ConciergeSlateBlueContainerL,
-    onTertiaryContainer = ConciergeSlateBlueOnContainerL,
-    error = Color(0xFFC23B47),
+    tertiaryContainer = BrutalCyanLight,
+    onTertiaryContainer = BrutalInk,
+    error = BrutalCoralDeep,
     onError = Color.White,
-    errorContainer = RoseLight,
-    onErrorContainer = Color(0xFF6B141D),
+    errorContainer = BrutalCoralLight,
+    onErrorContainer = BrutalInk,
     background = SurfaceLight,
     onBackground = TextOnLight,
     surface = SurfaceContainer,
@@ -77,14 +81,14 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerLow = SurfaceContainerLowL,
     surfaceContainer = SurfaceContainer,
     surfaceContainerHigh = SurfaceElevatedLight,
-    surfaceContainerHighest = Color(0xFFE4E1D7),
+    surfaceContainerHighest = Color(0xFFE0D7BF),
     surfaceVariant = SurfaceElevatedLight,
     onSurfaceVariant = TextSecondaryLight,
     outline = OutlineLight,
     outlineVariant = OutlineVariantLight,
     inverseSurface = SurfaceDark,
     inverseOnSurface = TextOnDark,
-    inversePrimary = ConciergeAmberDark,
+    inversePrimary = BrutalYellow,
     surfaceTint = Color.Transparent
 )
 
@@ -117,10 +121,12 @@ fun PorteiroInteligenteTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalIsDarkBrutalTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            content = content
+        )
+    }
 }

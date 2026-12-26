@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,18 +36,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.porteirointeligente.BuildConfig
 import br.com.porteirointeligente.R
-import br.com.porteirointeligente.ui.theme.ConciergeAmberDark
-import br.com.porteirointeligente.ui.theme.OutlineVariantDark
-import br.com.porteirointeligente.ui.theme.SurfaceContainerDark
-import br.com.porteirointeligente.ui.theme.SurfaceDark
-import br.com.porteirointeligente.ui.theme.TextOnDark
-import br.com.porteirointeligente.ui.theme.TextSecondaryDark
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalMintLight
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.SurfaceLight
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import kotlinx.coroutines.delay
 
 @Composable
@@ -56,18 +57,18 @@ fun SplashScreen(
     var started by remember { mutableStateOf(false) }
 
     val logoScale by animateFloatAsState(
-        targetValue = if (started) 1f else 0.86f,
-        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        targetValue = if (started) 1f else 0.90f,
+        animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing),
         label = "logoScale"
     )
     val contentAlpha by animateFloatAsState(
         targetValue = if (started) 1f else 0f,
-        animationSpec = tween(durationMillis = 550),
+        animationSpec = tween(durationMillis = 450),
         label = "contentAlpha"
     )
     val progress by animateFloatAsState(
         targetValue = if (started) 1f else 0f,
-        animationSpec = tween(durationMillis = 1250, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
         label = "splashProgress"
     )
 
@@ -80,30 +81,37 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceDark)
+            .background(SurfaceLight)
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 32.dp)
+                .padding(horizontal = 28.dp)
                 .alpha(contentAlpha),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
                 modifier = Modifier
-                    .size(104.dp)
-                    .scale(logoScale),
-                shape = RoundedCornerShape(28.dp),
-                color = SurfaceContainerDark,
-                border = BorderStroke(1.dp, ConciergeAmberDark.copy(alpha = 0.45f))
+                    .padding(end = 6.dp, bottom = 6.dp)
+                    .size(112.dp)
+                    .scale(logoScale)
+                    .neoBrutalShadow(
+                        shadowColor = BrutalInk,
+                        offsetX = 6.dp,
+                        offsetY = 6.dp,
+                        cornerRadius = 12.dp
+                    ),
+                shape = RoundedCornerShape(12.dp),
+                color = BrutalYellow,
+                border = BorderStroke(3.dp, BrutalInk)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_launcher_foreground),
                         contentDescription = "Porteiro Inteligente",
-                        modifier = Modifier.size(76.dp)
+                        modifier = Modifier.size(82.dp)
                     )
                 }
             }
@@ -113,8 +121,8 @@ fun SplashScreen(
             Text(
                 text = "Porteiro Inteligente",
                 style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = TextOnDark,
+                fontWeight = FontWeight.Black,
+                color = BrutalInk,
                 textAlign = TextAlign.Center
             )
 
@@ -123,35 +131,59 @@ fun SplashScreen(
             Text(
                 text = "Gestão de Portaria Simplificada",
                 style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondaryDark,
+                fontWeight = FontWeight.Bold,
+                color = BrutalInk.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center
             )
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
 
-            Text(
-                text = "QR Code • Visitas • Offline",
-                style = MaterialTheme.typography.labelMedium,
-                color = ConciergeAmberDark.copy(alpha = 0.9f),
-                textAlign = TextAlign.Center,
-                letterSpacing = 1.2.sp
-            )
+            Surface(
+                modifier = Modifier
+                    .padding(end = 2.dp, bottom = 2.dp)
+                    .neoBrutalShadow(
+                        shadowColor = BrutalInk,
+                        offsetX = 2.dp,
+                        offsetY = 2.dp,
+                        cornerRadius = 6.dp
+                    ),
+                shape = RoundedCornerShape(6.dp),
+                color = BrutalMintLight,
+                border = BorderStroke(2.dp, BrutalInk)
+            ) {
+                Text(
+                    text = "QR Code • Visitas • Offline",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Black,
+                    color = BrutalInk,
+                    textAlign = TextAlign.Center,
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(36.dp))
 
             Box(
                 modifier = Modifier
-                    .width(160.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(OutlineVariantDark)
+                    .padding(end = 3.dp, bottom = 3.dp)
+                    .width(180.dp)
+                    .height(14.dp)
+                    .neoBrutalShadow(
+                        shadowColor = BrutalInk,
+                        offsetX = 3.dp,
+                        offsetY = 3.dp,
+                        cornerRadius = 4.dp
+                    )
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White)
+                    .border(2.dp, BrutalInk, RoundedCornerShape(4.dp))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(progress)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(ConciergeAmberDark)
+                        .background(BrutalYellow)
                 )
             }
         }
@@ -167,13 +199,16 @@ fun SplashScreen(
             Text(
                 text = "Gledson Cristi Ribeiro dos Santos • Família Venâncio",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondaryDark.copy(alpha = 0.7f),
+                fontWeight = FontWeight.Bold,
+                color = BrutalInk.copy(alpha = 0.75f),
                 textAlign = TextAlign.Center
             )
             Text(
                 text = "v${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.35f)
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = BrutalInk.copy(alpha = 0.55f)
             )
         }
     }

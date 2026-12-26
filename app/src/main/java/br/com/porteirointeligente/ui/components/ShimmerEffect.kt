@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,12 +28,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 
 @Composable
 fun ShimmerEffect(
     modifier: Modifier = Modifier,
     height: Dp = 16.dp,
-    shape: RoundedCornerShape = RoundedCornerShape(8.dp)
+    shape: RoundedCornerShape = RoundedCornerShape(4.dp)
 ) {
     val base = MaterialTheme.colorScheme.surfaceVariant
     val highlight = MaterialTheme.colorScheme.surface
@@ -68,10 +70,18 @@ fun ShimmerEffect(
 @Composable
 fun ShimmerCard(modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(end = 4.dp, bottom = 4.dp)
+            .neoBrutalShadow(
+                shadowColor = NeoBrutalTokens.shadowColor,
+                offsetX = 4.dp,
+                offsetY = 4.dp,
+                cornerRadius = 10.dp
+            ),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(NeoBrutalTokens.BorderWidth, NeoBrutalTokens.borderColor)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             ShimmerEffect(height = 14.dp, modifier = Modifier.fillMaxWidth(0.55f))
@@ -86,10 +96,10 @@ fun ShimmerCard(modifier: Modifier = Modifier) {
 @Composable
 fun ShimmerProfileCard() {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifierProfileShadow(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(NeoBrutalTokens.BorderWidth, NeoBrutalTokens.borderColor)
     ) {
         Box(
             modifier = Modifier
@@ -100,10 +110,22 @@ fun ShimmerProfileCard() {
         ) {
             Box(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
+                    .size(76.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(NeoBrutalTokens.BorderWidth, NeoBrutalTokens.borderColor, RoundedCornerShape(8.dp))
             )
         }
     }
 }
+
+@Composable
+private fun modifierProfileShadow(): Modifier = Modifier
+    .fillMaxWidth()
+    .padding(end = 4.dp, bottom = 4.dp)
+    .neoBrutalShadow(
+        shadowColor = NeoBrutalTokens.shadowColor,
+        offsetX = 4.dp,
+        offsetY = 4.dp,
+        cornerRadius = 10.dp
+    )

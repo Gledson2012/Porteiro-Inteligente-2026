@@ -29,13 +29,10 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -67,6 +64,12 @@ import br.com.porteirointeligente.ui.components.ConciergeCard
 import br.com.porteirointeligente.ui.navigation.Home
 import br.com.porteirointeligente.ui.navigation.Login
 import br.com.porteirointeligente.ui.navigation.Register
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.BrutalMintLight
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import br.com.porteirointeligente.util.BiometricHelper
 
 @Composable
@@ -98,6 +101,8 @@ fun LoginScreen(
         }
     }
 
+    val inkBorder = NeoBrutalTokens.borderColor
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -106,33 +111,42 @@ fun LoginScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 28.dp),
+            .padding(horizontal = 22.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         Surface(
-            modifier = Modifier.size(64.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+            modifier = Modifier
+                .padding(end = 4.dp, bottom = 4.dp)
+                .size(68.dp)
+                .neoBrutalShadow(
+                    shadowColor = NeoBrutalTokens.shadowColor,
+                    offsetX = 4.dp,
+                    offsetY = 4.dp,
+                    cornerRadius = 10.dp
+                ),
+            shape = RoundedCornerShape(10.dp),
+            color = BrutalYellow,
+            border = BorderStroke(NeoBrutalTokens.BorderWidth, BrutalInk)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Outlined.Shield,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(30.dp)
+                    tint = BrutalInk,
+                    modifier = Modifier.size(34.dp)
                 )
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
 
         Text(
             text = "Porteiro Inteligente",
             style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -142,16 +156,18 @@ fun LoginScreen(
         Text(
             text = "Acesse sua portaria local com segurança",
             style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(26.dp))
 
         ConciergeCard(contentPadding = PaddingValues(20.dp)) {
             Text(
-                text = "Entrar",
+                text = "ENTRAR",
                 style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(4.dp))
@@ -172,7 +188,7 @@ fun LoginScreen(
                     Icon(
                         imageVector = Icons.Outlined.Person,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -187,7 +203,7 @@ fun LoginScreen(
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    unfocusedBorderColor = inkBorder
                 )
             )
 
@@ -202,7 +218,7 @@ fun LoginScreen(
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 trailingIcon = {
@@ -210,7 +226,7 @@ fun LoginScreen(
                         Icon(
                             imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                             contentDescription = if (passwordVisible) "Ocultar senha" else "Mostrar senha",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -230,7 +246,7 @@ fun LoginScreen(
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    unfocusedBorderColor = inkBorder
                 )
             )
 
@@ -242,11 +258,13 @@ fun LoginScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.errorContainer
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(NeoBrutalTokens.ThinBorderWidth, inkBorder)
                 ) {
                     Text(
                         text = activeError,
                         style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(12.dp),
                         textAlign = TextAlign.Center
@@ -254,42 +272,35 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(22.dp))
 
-            Button(
+            NeoBrutalButton(
                 onClick = {
                     biometricErrorMessage = null
                     focusManager.clearFocus()
                     viewModel.login(username, password)
                 },
                 enabled = loginState !is LoginState.Loading && username.isNotBlank() && password.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                modifier = Modifier.fillMaxWidth()
             ) {
                 if (loginState is LoginState.Loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
+                        color = BrutalInk,
+                        strokeWidth = 2.5.dp
                     )
                 } else {
                     Text(
-                        text = "Entrar",
+                        text = "ENTRAR",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Black
                     )
                 }
             }
 
             if (canUseBiometric) {
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
+                Spacer(Modifier.height(12.dp))
+                NeoBrutalButton(
                     onClick = {
                         biometricErrorMessage = null
                         activity?.let { act ->
@@ -303,11 +314,9 @@ fun LoginScreen(
                         }
                     },
                     enabled = loginState !is LoginState.Loading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    containerColor = BrutalMintLight,
+                    contentColor = BrutalInk,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Fingerprint,
@@ -316,8 +325,9 @@ fun LoginScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Entrar com biometria",
-                        style = MaterialTheme.typography.labelLarge
+                        text = "ENTRAR COM BIOMETRIA",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Black
                     )
                 }
             }
@@ -332,12 +342,14 @@ fun LoginScreen(
             Text(
                 text = "Ainda não tem conta local?",
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             TextButton(onClick = { navController.navigate(Register) }) {
                 Text(
-                    text = "Criar conta",
+                    text = "CRIAR CONTA",
                     style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.primary
                 )
             }

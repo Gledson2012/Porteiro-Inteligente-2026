@@ -1,5 +1,7 @@
 package br.com.porteirointeligente.ui.visit
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,12 +25,12 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -51,12 +52,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.porteirointeligente.domain.model.Visit
 import br.com.porteirointeligente.ui.components.ConciergeEmptyState
 import br.com.porteirointeligente.ui.components.ShimmerCard
 import br.com.porteirointeligente.ui.components.VisitItem
+import br.com.porteirointeligente.ui.theme.BrutalCoral
+import br.com.porteirointeligente.ui.theme.BrutalInk
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialog
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogCancelButton
+import br.com.porteirointeligente.ui.theme.BrutalYellow
+import br.com.porteirointeligente.ui.theme.NeoBrutalTokens
+import br.com.porteirointeligente.ui.theme.neoBrutalShadow
 import br.com.porteirointeligente.util.VisitReportExporter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,51 +96,45 @@ fun VisitHistoryScreen(
     val activeFilter = successState?.filter ?: VisitHistoryViewModel.Filter.ALL
 
     if (showClearAllConfirm && successState?.selectedOwnerId != null) {
-        AlertDialog(
+        NeoBrutalDialog(
             onDismissRequest = { showClearAllConfirm = false },
             title = { Text("Limpar histórico") },
             text = {
                 Text("Deseja apagar todas as visitas deste morador? O histórico dos demais moradores será preservado.")
             },
             confirmButton = {
-                TextButton(
+                NeoBrutalDialogButton(
+                    text = "Limpar visitas",
                     onClick = {
                         viewModel.clearAllVisits(successState.selectedOwnerId)
                         showClearAllConfirm = false
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Limpar visitas")
-                }
+                    containerColor = BrutalCoral
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showClearAllConfirm = false }) {
-                    Text("Cancelar")
-                }
+                NeoBrutalDialogCancelButton(onClick = { showClearAllConfirm = false })
             }
         )
     }
 
     visitPendingDelete?.let { visit ->
-        AlertDialog(
+        NeoBrutalDialog(
             onDismissRequest = { visitPendingDelete = null },
             title = { Text("Excluir registro") },
             text = { Text("Remover a visita de ${visit.nome} (Apto ${visit.apartamento})?") },
             confirmButton = {
-                TextButton(
+                NeoBrutalDialogButton(
+                    text = "Excluir",
                     onClick = {
                         viewModel.deleteVisit(visit)
                         visitPendingDelete = null
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Excluir")
-                }
+                    containerColor = BrutalCoral
+                )
             },
             dismissButton = {
-                TextButton(onClick = { visitPendingDelete = null }) {
-                    Text("Cancelar")
-                }
+                NeoBrutalDialogCancelButton(onClick = { visitPendingDelete = null })
             }
         )
     }
@@ -139,57 +143,75 @@ fun VisitHistoryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Histórico",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        if (successState != null) {
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
                             Text(
-                                text = "${successState.visits.size} registro(s)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Histórico",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
+                            if (successState != null) {
+                                Text(
+                                    text = "${successState.visits.size} REGISTRO(S)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Black,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                    }
-                },
-                actions = {
-                    if (successState?.visits?.isNotEmpty() == true) {
-                        IconButton(
-                            onClick = { VisitReportExporter.shareCsvReport(context, successState.visits) }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Share,
-                                contentDescription = "Exportar CSV",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    },
+                    actions = {
+                        if (successState?.visits?.isNotEmpty() == true) {
+                            IconButton(
+                                onClick = { VisitReportExporter.shareCsvReport(context, successState.visits) }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Share,
+                                    contentDescription = "Exportar CSV",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
-                    }
-                    if (successState?.visits?.isNotEmpty() == true && successState.selectedOwnerId != null) {
-                        IconButton(onClick = { showClearAllConfirm = true }) {
-                            Icon(
-                                imageVector = Icons.Outlined.DeleteSweep,
-                                contentDescription = "Limpar histórico do morador",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        if (successState?.visits?.isNotEmpty() == true && successState.selectedOwnerId != null) {
+                            IconButton(onClick = { showClearAllConfirm = true }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteSweep,
+                                    contentDescription = "Limpar histórico do morador",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                HorizontalDivider(
+                    thickness = NeoBrutalTokens.BorderWidth,
+                    color = NeoBrutalTokens.borderColor
+                )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToRegister,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = MaterialTheme.shapes.medium
+                containerColor = BrutalYellow,
+                contentColor = BrutalInk,
+                shape = MaterialTheme.shapes.medium,
+                elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                modifier = Modifier
+                    .padding(end = 4.dp, bottom = 4.dp)
+                    .neoBrutalShadow(
+                        shadowColor = NeoBrutalTokens.shadowColor,
+                        offsetX = 4.dp,
+                        offsetY = 4.dp,
+                        cornerRadius = 8.dp
+                    )
+                    .border(NeoBrutalTokens.BorderWidth, BrutalInk, MaterialTheme.shapes.medium)
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = "Registrar visita")
             }
@@ -222,13 +244,20 @@ fun VisitHistoryScreen(
                 shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    unfocusedBorderColor = NeoBrutalTokens.borderColor,
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(end = 3.dp, bottom = 3.dp)
+                    .neoBrutalShadow(
+                        shadowColor = NeoBrutalTokens.shadowColor,
+                        offsetX = 3.dp,
+                        offsetY = 3.dp,
+                        cornerRadius = 8.dp
+                    )
             )
 
             Row(
@@ -356,13 +385,29 @@ private fun HistoryFilterChip(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+        label = {
+            Text(
+                text = label.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Black
+            )
+        },
         leadingIcon = leadingIcon,
         shape = MaterialTheme.shapes.small,
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = NeoBrutalTokens.borderColor,
+            selectedBorderColor = BrutalInk,
+            borderWidth = NeoBrutalTokens.ThinBorderWidth,
+            selectedBorderWidth = NeoBrutalTokens.BorderWidth
+        ),
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+            containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            selectedContainerColor = BrutalYellow,
+            selectedLabelColor = BrutalInk,
+            selectedLeadingIconColor = BrutalInk
         )
     )
 }

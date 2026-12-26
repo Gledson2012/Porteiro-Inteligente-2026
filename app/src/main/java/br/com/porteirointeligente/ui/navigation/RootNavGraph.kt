@@ -8,9 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import android.content.Intent
 import android.net.Uri
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -20,6 +18,9 @@ import androidx.navigation.compose.rememberNavController
 import br.com.porteirointeligente.ui.auth.LoginScreen
 import br.com.porteirointeligente.ui.auth.RegistrationScreen
 import br.com.porteirointeligente.ui.onboarding.OnboardingScreen
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialog
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogButton
+import br.com.porteirointeligente.ui.theme.NeoBrutalDialogCancelButton
 import br.com.porteirointeligente.ui.onboarding.OnboardingViewModel
 import br.com.porteirointeligente.ui.splash.SplashScreen
 import br.com.porteirointeligente.util.AppUpdateChecker
@@ -121,7 +122,7 @@ fun RootNavGraph(
     }
 
     availableUpdate?.let { update ->
-        AlertDialog(
+        NeoBrutalDialog(
             onDismissRequest = { availableUpdate = null },
             title = { Text("Atualização disponível") },
             text = {
@@ -136,21 +137,21 @@ fun RootNavGraph(
                 )
             },
             confirmButton = {
-                TextButton(
+                NeoBrutalDialogButton(
+                    text = "Baixar atualização",
                     onClick = {
                         availableUpdate = null
                         context.startActivity(
                             Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl))
                         )
                     }
-                ) {
-                    Text("Baixar atualização")
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { availableUpdate = null }) {
-                    Text("Agora não")
-                }
+                NeoBrutalDialogCancelButton(
+                    text = "Agora não",
+                    onClick = { availableUpdate = null }
+                )
             }
         )
     }
