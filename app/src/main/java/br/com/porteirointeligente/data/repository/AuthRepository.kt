@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import br.com.porteirointeligente.util.BiometricHelper
 import br.com.porteirointeligente.util.KeyDerivation
 import br.com.porteirointeligente.util.LocalDataCrypto
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -94,6 +95,8 @@ class AuthRepository @Inject constructor(
                 editPrefs.remove(LEGACY_USERNAME_KEY)
                 editPrefs.remove(LEGACY_PASSWORD_KEY)
             }
+            // Reabilita a chave biométrica caso tenha sido invalidada por nova digital cadastrada.
+            BiometricHelper.resetKey()
             Result.success(Unit)
         } else {
             Result.failure(Exception("Usuário ou senha inválidos"))
@@ -163,6 +166,7 @@ class AuthRepository @Inject constructor(
             prefs.remove(LEGACY_USERNAME_KEY)
             prefs.remove(LEGACY_PASSWORD_KEY)
         }
+        BiometricHelper.resetKey()
     }
 
     private fun hashPassword(password: String, salt: ByteArray): String =
