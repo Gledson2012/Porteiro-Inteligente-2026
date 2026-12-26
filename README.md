@@ -85,6 +85,7 @@ app/
 │   │   │   ├── entity/OwnerEntity.kt
 │   │   │   └── entity/VisitEntity.kt
 │   │   └── repository/
+│   │       ├── AuthRepository.kt           # Sessão local + PBKDF2 + Keystore
 │   │       ├── OwnerRepository.kt
 │   │       └── VisitRepository.kt
 │   ├── di/AppModule.kt                     # Hilt module
@@ -100,13 +101,18 @@ app/
 │   │   ├── KeyDerivation.kt                # PBKDF2 para backup e senha local
 │   │   ├── LocalDataCrypto.kt              # AES-GCM dos campos pessoais locais
 │   │   ├── FeedbackHelper.kt               # Vibração tátil e áudio para scanner
-│   │   ├── BiometricHelper.kt              # Autenticação biométrica / Face ID
+│   │   ├── BiometricHelper.kt              # Biometria forte vinculada a CryptoObject
 │   │   ├── VisitReportExporter.kt          # Exportador de relatórios em CSV
-│   │   ├── PhotoSaver.kt                   # Salvar QR na galeria
-│   │   └── BackupManager.kt                # Backup .pib cifrado
+│   │   ├── PhotoSaver.kt                   # Fotos de perfil cifradas no Keystore
+│   │   ├── ViaCepClient.kt                 # Consulta opcional de CEP
+│   │   ├── AppUpdateChecker.kt             # Verificação silenciosa de nova release
+│   │   └── BackupManager.kt                # Backup .pib cifrado (PI_BACKUP_V3)
 │   └── ui/
 │       ├── theme/                          # Color, Theme, Shape, Type
-│       ├── navigation/NavGraph.kt          # Bottom nav + rotas
+│       ├── auth/                           # LoginScreen, RegistrationScreen + ViewModels
+│       ├── onboarding/                     # OnboardingScreen + ViewModel
+│       ├── splash/                         # SplashScreen
+│       ├── navigation/                     # RootNavGraph + NavGraph + Routes
 │       ├── components/
 │       │   ├── ConciergeComponents.kt      # Componentes visuais Concierge
 │       │   ├── VisitItem.kt                # Card de visita modular com placa
@@ -213,13 +219,13 @@ WhatsApp é aberto com mensagem padrão
 
 ##   Melhorias futuras
 
+- [x] Múltiplos moradores por dispositivo
+- [x] Tour guiado na primeira execução (`OnboardingScreen`)
+- [x] Testes instrumentados Room / Auth / Splash (`androidTest`)
+- [x] CI/CD com GitHub Actions e publicação automática assinada em tags `v*`
 - [ ] Notificações push (Firebase Cloud Messaging)
-- [ ] Sincronização com backend REST
-- [ ] Múltiplos moradores por unidade
-- [ ] Tour guiado na primeira execução
+- [ ] Sincronização bidirecional automática entre APK e backend REST
 - [ ] Suporte a tablets com layout adaptativo
-- [ ] Testes instrumentados (Compose Test)
-- [ ] CI/CD com GitHub Actions
 - [ ] Tradução para outros idiomas
 
 ## Backend e publicação

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import br.com.porteirointeligente.BuildConfig
 import br.com.porteirointeligente.data.local.LocalDataStore
 import br.com.porteirointeligente.data.repository.OwnerRepository
 import br.com.porteirointeligente.data.repository.VisitRepository
@@ -124,8 +125,17 @@ class BackupManager @Inject constructor(
                 rawBackup.owner?.let { listOf(it) } ?: emptyList()
             }
 
-            val ownersToRestore = rawOwners.map { it?.toValidOwner() ?: return false }
-            val visitsToRestore = rawVisits.map { it?.toValidVisit() ?: return false }
+            val ownersToRestore = rawOwners.map { raw ->
+                val parsed = raw?.toValidOwner() ?: return false
+                sanitizeRestoredOwner(parsed)
+            }
+            val validOwnerIds = ownersToRestore.mapNotNull { owner ->
+                owner.id.takeIf { it > 0L }
+            }.toSet()
+            val visitsToRestore = rawVisits.map { raw ->
+                val parsed = raw?.toValidVisit() ?: return false
+                parsed.copy(ownerId = parsed.ownerId?.takeIf { it in validOwnerIds })
+            }
 
             // A substituição ocorre em uma única transação; falhas não apagam o banco atual.
             localDataStore.replaceAll(
@@ -224,6 +234,38 @@ class BackupManager @Inject constructor(
                 placa = placa?.trim()?.takeIf { it.isNotBlank() }?.take(16)
             )
         }
+    }
+
+    private fun sanitizeRestoredOwner(owner: Owner): Owner {
+        val safePhotoUri = owner.photoUri?.takeIf { PhotoSaver.hasInternalPhoto(context, it) }
+        val embeddedQrOwnerId = extractV2OwnerId(owner.qrCodePayload)
+        val needsFreshQr = owner.id > 0L && (
+            owner.qrCodePayload.isBlank() ||
+                (embeddedQrOwnerId != null && embeddedQrOwnerId != owner.id)
+            )
+        val safeQrPayload = if (needsFreshQr) {
+            OfflineCryptoHelper.encryptOwnerData(
+                ownerId = owner.id,
+                phone = owner.telefone,
+                name = owner.nome,
+                isOffline = owner.isOffline,
+                offlineMessage = owner.offlineMessage,
+                offlineUntil = owner.offlineUntil
+            )?.let { BuildConfig.PUBLIC_SCAN_BASE + it } ?: owner.qrCodePayload
+        } else {
+            owner.qrCodePayload
+        }
+        return owner.copy(photoUri = safePhotoUri, qrCodePayload = safeQrPayload)
+    }
+
+    private fun extractV2OwnerId(qrCodePayload: String): Long? {
+        val scanMarkerIndex = qrCodePayload.indexOf("/scan/v2.")
+        val v2Segment = when {
+            scanMarkerIndex >= 0 -> qrCodePayload.substring(scanMarkerIndex + "/scan/".length)
+            qrCodePayload.startsWith("v2.") -> qrCodePayload
+            else -> return null
+        }
+        return v2Segment.split('.', limit = 3).getOrNull(1)?.toLongOrNull()
     }
 
     companion object {

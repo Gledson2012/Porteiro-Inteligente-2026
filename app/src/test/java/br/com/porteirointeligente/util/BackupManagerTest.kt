@@ -6,16 +6,20 @@ import android.net.Uri
 import br.com.porteirointeligente.data.repository.OwnerRepository
 import br.com.porteirointeligente.data.repository.VisitRepository
 import br.com.porteirointeligente.data.local.LocalDataStore
+import br.com.porteirointeligente.data.local.entity.OwnerEntity
+import br.com.porteirointeligente.data.local.entity.VisitEntity
 import br.com.porteirointeligente.domain.model.Owner
 import br.com.porteirointeligente.domain.model.Visit
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.just
 import io.mockk.runs
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -258,5 +262,62 @@ class BackupManagerTest {
         """.trimIndent()
         coEvery { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(invalidStatus.toByteArray())
         assert(!backupManager.restoreBackup(Uri.parse("content://invalid-status")))
+    }
+
+    @Test
+    fun `restoreBackup strips orphaned photoUri, regenerates mismatched QR and clears unknown visit ownerId`() = runTest {
+        val tempDir = kotlin.io.path.createTempDirectory("porteiro_backup_test").toFile()
+        every { context.filesDir } returns tempDir
+        val mockFileUri = mockk<Uri>()
+        every { mockFileUri.path } returns "/data/user/0/other.device/files/profile_photos/missing.jpg"
+        every { Uri.parse(match { it.contains("missing.jpg") }) } returns mockFileUri
+
+        val ownersSlot = slot<List<OwnerEntity>>()
+        val visitsSlot = slot<List<VisitEntity>>()
+        coEvery { localDataStore.replaceAll(capture(ownersSlot), capture(visitsSlot)) } just runs
+
+        val backupWithOrphans = """
+            {
+                "version": 2,
+                "owners": [
+                    {
+                        "id": 10,
+                        "nome": "Morador Migrado",
+                        "endereco": "Rua Nova, 100",
+                        "apartamento": "12",
+                        "telefone": "11999998888",
+                        "photoUri": "file:///data/user/0/other.device/files/profile_photos/missing.jpg",
+                        "qrCodePayload": "https://porteiro-inteligente-2026.vercel.app/scan/v2.999.a.b.c"
+                    }
+                ],
+                "visits": [
+                    {
+                        "id": 5,
+                        "ownerId": 999,
+                        "nome": "Entregador",
+                        "apartamento": "12",
+                        "dataEntrada": 1700000000000,
+                        "status": "ENTRADA_REGISTRADA"
+                    }
+                ]
+            }
+        """.trimIndent()
+
+        try {
+            coEvery { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(backupWithOrphans.toByteArray())
+            assert(backupManager.restoreBackup(Uri.parse("content://orphans")))
+            coVerify(exactly = 1) { localDataStore.replaceAll(any(), any()) }
+
+            val restoredOwner = ownersSlot.captured.single()
+            assert(restoredOwner.photoUri == null) { "Expected orphaned photoUri to be cleared" }
+            assert(restoredOwner.qrCodePayload.contains("/scan/v2.10.")) {
+                "Expected mismatched v2 QR payload to be regenerated for owner 10, got ${restoredOwner.qrCodePayload}"
+            }
+
+            val restoredVisit = visitsSlot.captured.single()
+            assert(restoredVisit.ownerId == null) { "Expected orphaned visit ownerId to be cleared to null" }
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 }

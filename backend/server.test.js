@@ -1,7 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 const http = require('node:http');
+const path = require('node:path');
+const vm = require('node:vm');
 
 process.env.SECRET_KEY = 'test-secret-key-with-at-least-32-characters';
 process.env.DATABASE_PATH = ':memory:';
@@ -202,4 +205,85 @@ test('landing page enforces strict script-src CSP and serves external app.js', a
     assert.equal(script.status, 200);
     assert.match(script.body, /data-action/);
   });
+});
+
+test('app.js WebCrypto QR v2 payload decrypts in qrCrypto and escapeCsvCell neutralizes formulas', async () => {
+  const { webcrypto, generateKeyPairSync } = require('node:crypto');
+  const { createQrDecryptor } = require('./qrCrypto');
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicDerBase64 = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const privatePem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+
+  const appJsSource = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8')
+    .replace(
+      /const QR_PUBLIC_KEY_DER_BASE64 =\s*"[^"]+";/,
+      `const QR_PUBLIC_KEY_DER_BASE64 = "${publicDerBase64}";`
+    );
+
+  const sandbox = {
+    window: {
+      crypto: webcrypto,
+      location: { protocol: 'https:', origin: 'https://porteiro-inteligente-2026.vercel.app' },
+      addEventListener: () => {}
+    },
+    document: {
+      addEventListener: () => {},
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => []
+    },
+    navigator: {},
+    TextEncoder,
+    Uint8Array,
+    atob: b64 => Buffer.from(b64, 'base64').toString('binary'),
+    btoa: bin => Buffer.from(bin, 'binary').toString('base64'),
+    encodeURIComponent,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    setInterval: () => 0
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(appJsSource, sandbox);
+
+  const generatedUrl = await sandbox.buildHybridQrV2Url({
+    ownerId: 1,
+    phone: '11999998888',
+    name: 'Morador Web',
+    isOffline: true,
+    offlineMessage: 'Deixar na portaria'
+  });
+  assert.ok(generatedUrl && generatedUrl.startsWith('https://porteiro-inteligente-2026.vercel.app/scan/v2.1.'));
+
+  const envelope = generatedUrl.split('/scan/')[1];
+  const { decryptPayload } = createQrDecryptor({ qrPrivateKey: privatePem, legacyEncryptionKey: null });
+  const decrypted = decryptPayload(envelope);
+  assert.ok(decrypted);
+  assert.equal(decrypted.ownerId, 1);
+  assert.equal(decrypted.phone, '11999998888');
+  assert.equal(decrypted.name, 'Morador Web');
+  assert.equal(decrypted.isOffline, true);
+  assert.equal(decrypted.offlineMessage, 'Deixar na portaria');
+
+  assert.equal(sandbox.escapeCsvCell('=HYPERLINK("http://evil")'), `"'=HYPERLINK(""http://evil"")"`);
+  assert.equal(sandbox.escapeCsvCell('+11999998888'), `"'+11999998888"`);
+  assert.equal(sandbox.escapeCsvCell('Carlos Lima'), `"Carlos Lima"`);
+});
+
+test('vercel.json global headers and root package-lock.json stay aligned with backend', () => {
+  const rootDir = path.join(__dirname, '..');
+  const vercelConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'vercel.json'), 'utf8'));
+  const globalRule = vercelConfig.headers.find(rule => rule.source === '/(.*)');
+  assert.ok(globalRule, 'Expected global /(.*) security header rule in vercel.json');
+  const headerKeys = new Set(globalRule.headers.map(h => h.key.toLowerCase()));
+  for (const required of ['x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy']) {
+    assert.ok(headerKeys.has(required), `Missing ${required} in vercel.json`);
+  }
+
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const backendPkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+  const rootLock = JSON.parse(fs.readFileSync(path.join(rootDir, 'package-lock.json'), 'utf8'));
+  const backendLock = JSON.parse(fs.readFileSync(path.join(__dirname, 'package-lock.json'), 'utf8'));
+
+  assert.deepEqual(rootPkg.dependencies, backendPkg.dependencies);
+  assert.deepEqual(rootLock.packages[''].dependencies, backendLock.packages[''].dependencies);
 });

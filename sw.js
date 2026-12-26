@@ -1,4 +1,4 @@
-const CACHE_NAME = 'porteiro-inteligente-v11';
+const CACHE_NAME = 'porteiro-inteligente-v12';
 const STATIC_ASSETS = [
   './',
   './index.html',

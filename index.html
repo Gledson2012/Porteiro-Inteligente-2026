@@ -2263,6 +2263,14 @@
                     </div>
 
                     <div class="form-group">
+                        <label class="form-label">Modo de Privacidade do QR Code</label>
+                        <select id="gen-qr-mode" class="form-input" data-change="updatePrintableSheet">
+                            <option value="encrypted" selected>Protegido LGPD — Envelope Criptografado (/scan/v2, oculta o telefone)</option>
+                            <option value="direct">Link Direto WhatsApp (wa.me — sem servidor, número visível no QR)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
                         <label class="form-label">Instrução ao Entregador</label>
                         <textarea id="gen-msg" class="form-textarea" rows="2" data-input="updatePrintableSheet">Aponte a câmera do celular para chamar o morador diretamente no WhatsApp.</textarea>
                     </div>
@@ -2297,8 +2305,8 @@
                             <span>💬 Atendimento Direto via WhatsApp</span>
                         </div>
 
-                        <div class="sheet-footer">
-                            Porteiro Inteligente 2026 • Dados Locais e Criptografados
+                        <div class="sheet-footer" id="sheet-preview-footer">
+                            Porteiro Inteligente 2026 • QR Code Criptografado (RSA-OAEP + AES-GCM)
                         </div>
                     </div>
                 </div>

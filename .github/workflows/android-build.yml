@@ -8,11 +8,12 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -35,17 +36,40 @@ jobs:
       - name: 🔐 Decode Keystore
         if: env.KEYSTORE_BASE64 != ''
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
 
       - name: 🔧 Create keystore.properties
-        if: env.KEYSTORE_PASSWORD != ''
+        if: env.KEYSTORE_BASE64 != '' && env.KEYSTORE_PASSWORD != ''
         run: |
-          cat > app/keystore.properties << EOF
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=release.keystore
-          EOF
+          python3 - << 'PY'
+          import os
+
+          def escape_prop(val: str) -> str:
+              out = []
+              for idx, ch in enumerate(val):
+                  if ch == "\\":
+                      out.append("\\\\")
+                  elif ch == "\n":
+                      out.append("\\n")
+                  elif ch == "\r":
+                      out.append("\\r")
+                  elif ch == "\t":
+                      out.append("\\t")
+                  elif ch in ("#", "!", "=", ":") or (idx == 0 and ch == " "):
+                      out.append("\\" + ch)
+                  else:
+                      out.append(ch)
+              return "".join(out)
+
+          lines = [
+              f"storePassword={escape_prop(os.environ['KEYSTORE_PASSWORD'])}",
+              f"keyPassword={escape_prop(os.environ['KEY_PASSWORD'])}",
+              f"keyAlias={escape_prop(os.environ['KEY_ALIAS'])}",
+              "storeFile=release.keystore",
+          ]
+          with open("app/keystore.properties", "w", encoding="utf-8") as fh:
+              fh.write("\n".join(lines) + "\n")
+          PY
 
       - name: 🧪 Run Unit Tests
         run: ./gradlew testDebugUnitTest --no-daemon
@@ -73,34 +97,12 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: warn
 
-      - name: 🏷️ Prepare Release APK Asset
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          if [ ! -f app/build/outputs/apk/release/app-release.apk ]; then
-            echo "Erro: APK de release assinado (app-release.apk) não encontrado. Configure os secrets da keystore antes de publicar uma tag." >&2
-            exit 1
-          fi
-          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/PorteiroInteligente.apk
-
-      - name: 📦 Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: app/build/outputs/apk/release/PorteiroInteligente.apk
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-
       - name: 📊 Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
           path: app/build/reports/tests/
-
-  # A distribuição via Firebase App Distribution foi removida porque o plugin
-  # correspondente não está aplicado no projeto. Para reativá-la, aplique o
-  # plugin com.google.firebase.appdistribution e configure as credenciais.
-  # Enquanto isso, publique o artefato `app-release` em GitHub Releases.
 
   instrumented-tests:
     if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v')
@@ -173,3 +175,31 @@ jobs:
         with:
           name: lint-results
           path: app/build/reports/lint/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, instrumented-tests, backend-tests, lint]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: 📥 Download Release APK Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release
+          path: release-artifacts
+
+      - name: 🏷️ Prepare Signed Release APK Asset
+        run: |
+          if [ ! -f release-artifacts/app-release.apk ]; then
+            echo "Erro: APK de release assinado (app-release.apk) não encontrado. Configure os secrets da keystore antes de publicar uma tag." >&2
+            exit 1
+          fi
+          cp release-artifacts/app-release.apk release-artifacts/PorteiroInteligente.apk
+
+      - name: 📦 Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/PorteiroInteligente.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import br.com.porteirointeligente.util.BiometricHelper
 import br.com.porteirointeligente.util.KeyDerivation
 import br.com.porteirointeligente.util.LocalDataCrypto
+import br.com.porteirointeligente.util.PhotoSaver
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -58,16 +59,24 @@ class AuthRepository @Inject constructor(
 
         val prefs = dataStore.data.first()
         val savedUser = prefs[REGISTERED_USERNAME_KEY] ?: prefs[LEGACY_USERNAME_KEY]
-        val savedHash = prefs[PASSWORD_HASH_KEY]?.let {
+        val rawHash = prefs[PASSWORD_HASH_KEY]
+        val rawSalt = prefs[PASSWORD_SALT_KEY]
+        val savedHash = rawHash?.let {
             runCatching { localDataCrypto.decryptText(it) }.getOrNull()
         }
-        val savedSalt = prefs[PASSWORD_SALT_KEY]?.let {
+        val savedSalt = rawSalt?.let {
             runCatching { localDataCrypto.decryptText(it) }.getOrNull()
         }
         val legacyPassword = prefs[LEGACY_PASSWORD_KEY]
 
         if (savedUser == null) {
             return Result.failure(Exception("Nenhuma conta cadastrada. Crie uma conta primeiro."))
+        }
+
+        if ((rawHash != null || rawSalt != null) && (savedHash == null || savedSalt == null) && legacyPassword == null) {
+            return Result.failure(
+                Exception("Chave criptográfica indisponível neste aparelho. Limpe os dados do app e restaure seu backup (.pib).")
+            )
         }
 
         val valid = if (normalizedUsername == savedUser && savedHash != null && savedSalt != null) {
@@ -149,11 +158,12 @@ class AuthRepository @Inject constructor(
         return Result.success(Unit)
     }
 
-    /** Logout — remove os dados de autenticação */
+    /** Logout — remove os dados de autenticação e limpa fotos temporárias em texto puro */
     suspend fun logout() {
         dataStore.edit { prefs ->
             prefs.remove(AUTHENTICATED_USERNAME_KEY)
         }
+        PhotoSaver.clearDisplayCache(context)
     }
 
     /** Remove a conta local e encerra a sessão para atender à exclusão de dados do usuário. */
@@ -166,6 +176,7 @@ class AuthRepository @Inject constructor(
             prefs.remove(LEGACY_USERNAME_KEY)
             prefs.remove(LEGACY_PASSWORD_KEY)
         }
+        PhotoSaver.clearDisplayCache(context)
         BiometricHelper.resetKey()
     }
 

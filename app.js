@@ -18,8 +18,118 @@ const appState = {
         { id: 4, name: "Ana Beatriz Rocha", role: "Convidada", apt: "42", plate: "", time: "08:15", relative: "Há 6h", status: "completed", checkoutTime: "10:00" }
     ],
     phoneQrInstance: null,
-    sheetQrInstance: null
+    sheetQrInstance: null,
+    currentSimulatorQrUrl: '',
+    currentSheetQrUrl: ''
 };
+
+// Chave pública RSA-2048 (SPKI/DER Base64) idêntica à embutida em OfflineCryptoHelper.kt.
+// Não é um segredo: apenas o backend com QR_PRIVATE_KEY pode decifrar o envelope v2.
+const QR_PUBLIC_KEY_DER_BASE64 =
+    "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsH+osIhBriqe0J4RqBrLuTASa3omb9iy9KWq/rbjLRaaG3EBxyydmLokEsIy3hS6YFn16lDTRKOcBVeSIqVtw6X3IWlzfHj5xnsE+eQ5lOaY9YGg4A69PBENuG9uUEKaHwPUCij8P0oERURZ90tihm/zbLoUEV75Qc41w/vFzAdWgCfSKv8aTfKCLypdfqFl2wCLtV0g7Vx89s9EI3e0RGKeTyJQSCr2LdCAH7LIjjZcYdtdxInjb18MupNrpcM93AVVVn0r2Sp7IAcDj5qOLz2lkf8zU6OpOZ/xU0Qg9yzXTvaNjz8tNZleAldIAm2253E0WtwLDxd7QvHOTY/4vwIDAQAB";
+const DEFAULT_PUBLIC_ORIGIN = "https://porteiro-inteligente-2026.vercel.app";
+const CSV_FORMULA_PREFIXES = new Set(['=', '+', '-', '@', '\t', '\r']);
+let cachedRsaPublicKeyPromise = null;
+let phoneQrRenderSeq = 0;
+let sheetQrRenderSeq = 0;
+
+function getPublicScanBase() {
+    if (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
+        return `${window.location.origin}/scan/`;
+    }
+    return `${DEFAULT_PUBLIC_ORIGIN}/scan/`;
+}
+
+function base64UrlEncodeBytes(bytes) {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function importQrRsaPublicKey() {
+    if (!cachedRsaPublicKeyPromise) {
+        const binaryDer = atob(QR_PUBLIC_KEY_DER_BASE64);
+        const derBytes = new Uint8Array(binaryDer.length);
+        for (let i = 0; i < binaryDer.length; i++) {
+            derBytes[i] = binaryDer.charCodeAt(i);
+        }
+        cachedRsaPublicKeyPromise = window.crypto.subtle.importKey(
+            'spki',
+            derBytes.buffer,
+            { name: 'RSA-OAEP', hash: 'SHA-256' },
+            false,
+            ['encrypt']
+        );
+    }
+    return cachedRsaPublicKeyPromise;
+}
+
+async function buildHybridQrV2Url({ ownerId = 1, phone, name, isOffline = false, offlineMessage = '' }) {
+    if (typeof window === 'undefined' || !window.crypto || !window.crypto.subtle) {
+        return null;
+    }
+    try {
+        const publicKey = await importQrRsaPublicKey();
+        const aesRawKey = window.crypto.getRandomValues(new Uint8Array(32));
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const aesKey = await window.crypto.subtle.importKey(
+            'raw',
+            aesRawKey,
+            { name: 'AES-GCM' },
+            false,
+            ['encrypt']
+        );
+        const payloadJson = JSON.stringify({
+            i: ownerId,
+            p: String(phone || ''),
+            n: String(name || '').slice(0, 128),
+            o: isOffline ? 1 : 0,
+            m: String(offlineMessage || '').slice(0, 1000)
+        });
+        const plainBytes = new TextEncoder().encode(payloadJson);
+        const ciphertextWithTag = new Uint8Array(
+            await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, aesKey, plainBytes)
+        );
+        const encryptedKey = new Uint8Array(
+            await window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, aesRawKey)
+        );
+        const envelope = [
+            'v2',
+            String(ownerId),
+            base64UrlEncodeBytes(encryptedKey),
+            base64UrlEncodeBytes(iv),
+            base64UrlEncodeBytes(ciphertextWithTag)
+        ].join('.');
+        return `${getPublicScanBase()}${envelope}`;
+    } catch (_) {
+        return null;
+    }
+}
+
+function buildDirectWhatsAppUrl({ phone, name, condo, unitLabel }) {
+    const cleanPhone = formatBrazilWhatsAppPhone(phone);
+    const message = encodeURIComponent(`Olá ${name}, estou na portaria do ${condo} para entrega em ${unitLabel}.`);
+    return `https://wa.me/${cleanPhone}?text=${message}`;
+}
+
+function fitQrNodesToBox(target) {
+    if (!target) return;
+    target.querySelectorAll('img, canvas').forEach(node => {
+        node.style.width = '100%';
+        node.style.height = '100%';
+        node.style.objectFit = 'contain';
+    });
+}
+
+function escapeCsvCell(rawValue) {
+    const str = String(rawValue ?? '');
+    const neutralized = (str.length > 0 && CSV_FORMULA_PREFIXES.has(str[0]))
+        ? `'${str}`
+        : str;
+    return `"${neutralized.replace(/"/g, '""')}"`;
+}
 
 // Escapa qualquer valor dinâmico antes de inseri-lo via innerHTML.
 // Os campos do simulador são editáveis pelo visitante da página.
@@ -231,13 +341,28 @@ function formatBrazilWhatsAppPhone(rawPhone) {
 }
 
 // Generate QR code for the phone simulator (Home & Profile screens)
-function renderPhoneQrCode() {
+async function renderPhoneQrCode() {
+    const seq = ++phoneQrRenderSeq;
     const container = document.getElementById('phone-qr-container');
     const profileDisplay = document.getElementById('profile-qr-display');
 
-    const phone = formatBrazilWhatsAppPhone(appState.resident.phone);
-    const message = encodeURIComponent(`Olá ${appState.resident.name}, estou na portaria do ${appState.resident.condo} para entrega no Ap ${appState.resident.apt}.`);
-    const qrText = `https://wa.me/${phone}?text=${message}`;
+    const encryptedUrl = await buildHybridQrV2Url({
+        ownerId: 1,
+        phone: appState.resident.phone,
+        name: appState.resident.name,
+        isOffline: appState.resident.isOffline,
+        offlineMessage: appState.resident.offlineMessage
+    });
+    if (seq !== phoneQrRenderSeq) return;
+
+    const isEncrypted = Boolean(encryptedUrl);
+    const qrText = encryptedUrl || buildDirectWhatsAppUrl({
+        phone: appState.resident.phone,
+        name: appState.resident.name,
+        condo: appState.resident.condo,
+        unitLabel: `Ap ${appState.resident.apt}`
+    });
+    appState.currentSimulatorQrUrl = qrText;
 
     if (container) {
         container.innerHTML = '';
@@ -245,12 +370,13 @@ function renderPhoneQrCode() {
             if (typeof QRCode !== 'undefined') {
                 appState.phoneQrInstance = new QRCode(container, {
                     text: qrText,
-                    width: 48,
-                    height: 48,
+                    width: 200,
+                    height: 200,
                     colorDark: "#000000",
                     colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
+                    correctLevel: isEncrypted ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M
                 });
+                fitQrNodesToBox(container);
             } else {
                 renderQrUnavailable(container);
             }
@@ -265,12 +391,13 @@ function renderPhoneQrCode() {
             if (typeof QRCode !== 'undefined') {
                 new QRCode(profileDisplay, {
                     text: qrText,
-                    width: 120,
-                    height: 120,
+                    width: 240,
+                    height: 240,
                     colorDark: "#000000",
                     colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
+                    correctLevel: isEncrypted ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M
                 });
+                fitQrNodesToBox(profileDisplay);
             } else {
                 renderQrUnavailable(profileDisplay);
             }
@@ -289,9 +416,12 @@ function renderPhoneQrCode() {
         if (appState.resident.isOffline) {
             statusEl.innerHTML = `<span style="width: 5px; height: 5px; background: #ef4444; border-radius: 50%; box-shadow: 0 0 4px #ef4444;"></span> Modo offline ativo (recados)`;
             statusEl.style.color = '#ef4444';
-        } else {
-            statusEl.innerHTML = `<span style="width: 5px; height: 5px; background: #10b981; border-radius: 50%; box-shadow: 0 0 4px #10b981;"></span> Código ativo e protegido (LGPD)`;
+        } else if (isEncrypted) {
+            statusEl.innerHTML = `<span style="width: 5px; height: 5px; background: #10b981; border-radius: 50%; box-shadow: 0 0 4px #10b981;"></span> Código v2 ativo e protegido (LGPD)`;
             statusEl.style.color = '#10b981';
+        } else {
+            statusEl.innerHTML = `<span style="width: 5px; height: 5px; background: #f59e0b; border-radius: 50%; box-shadow: 0 0 4px #f59e0b;"></span> Link direto WhatsApp (WebCrypto indisponível)`;
+            statusEl.style.color = '#f59e0b';
         }
     }
 }
@@ -333,10 +463,23 @@ function switchProfileTab(tab) {
     playAudioBeep(600, 0.06);
 }
 
-function copyQrCodeLink() {
-    const phone = formatBrazilWhatsAppPhone(appState.resident.phone);
-    const message = encodeURIComponent(`Olá ${appState.resident.name}, estou na portaria do ${appState.resident.condo} para entrega no Ap ${appState.resident.apt}.`);
-    const qrText = `https://wa.me/${phone}?text=${message}`;
+async function copyQrCodeLink() {
+    let qrText = appState.currentSimulatorQrUrl;
+    if (!qrText) {
+        qrText = (await buildHybridQrV2Url({
+            ownerId: 1,
+            phone: appState.resident.phone,
+            name: appState.resident.name,
+            isOffline: appState.resident.isOffline,
+            offlineMessage: appState.resident.offlineMessage
+        })) || buildDirectWhatsAppUrl({
+            phone: appState.resident.phone,
+            name: appState.resident.name,
+            condo: appState.resident.condo,
+            unitLabel: `Ap ${appState.resident.apt}`
+        });
+        appState.currentSimulatorQrUrl = qrText;
+    }
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(qrText).then(() => {
@@ -366,27 +509,58 @@ function openPrintableSheetFromPhone() {
 }
 
 // Generate QR code for the printable sign generator
-function renderSheetQrCode() {
+async function renderSheetQrCode() {
+    const seq = ++sheetQrRenderSeq;
     const container = document.getElementById('sheet-qr-code-box');
     if (!container) return;
-    container.innerHTML = '';
 
-    const phone = formatBrazilWhatsAppPhone(document.getElementById('gen-phone')?.value || "11999999999");
+    const rawPhone = document.getElementById('gen-phone')?.value || "11999999999";
     const name = document.getElementById('gen-name')?.value || "Morador";
     const condo = document.getElementById('gen-condo')?.value || "Condomínio";
     const unit = document.getElementById('gen-unit')?.value || "Apto";
-    const message = encodeURIComponent(`Olá ${name}, estou na portaria do ${condo} para entrega no ${unit}.`);
-    const qrText = `https://wa.me/${phone}?text=${message}`;
+    const mode = document.getElementById('gen-qr-mode')?.value || "encrypted";
+    const footerEl = document.getElementById('sheet-preview-footer');
 
+    let qrText = null;
+    let isEncrypted = false;
+    if (mode !== 'direct') {
+        qrText = await buildHybridQrV2Url({
+            ownerId: 1,
+            phone: rawPhone,
+            name,
+            isOffline: false,
+            offlineMessage: ''
+        });
+        isEncrypted = Boolean(qrText);
+    }
+    if (seq !== sheetQrRenderSeq) return;
+
+    if (!qrText) {
+        qrText = buildDirectWhatsAppUrl({
+            phone: rawPhone,
+            name,
+            condo,
+            unitLabel: unit
+        });
+    }
+    appState.currentSheetQrUrl = qrText;
+
+    if (footerEl) {
+        footerEl.textContent = isEncrypted
+            ? "Porteiro Inteligente 2026 • QR Code Criptografado (RSA-OAEP + AES-GCM)"
+            : "Porteiro Inteligente 2026 • Link Direto WhatsApp (número visível no QR)";
+    }
+
+    container.innerHTML = '';
     try {
         if (typeof QRCode !== 'undefined') {
             appState.sheetQrInstance = new QRCode(container, {
                 text: qrText,
-                width: 140,
-                height: 140,
+                width: 180,
+                height: 180,
                 colorDark: "#000000",
                 colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
+                correctLevel: isEncrypted ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.H
             });
         } else {
             renderQrUnavailable(container);
@@ -581,14 +755,14 @@ function exportVisitsCsv() {
 
     const headers = ["ID", "Nome", "Finalidade", "Apartamento", "Placa", "Horário Entrada", "Status", "Horário Saída"];
     const rows = appState.visitors.map(v => [
-        v.id,
-        `"${(v.name || '').replace(/"/g, '""')}"`,
-        `"${(v.role || '').replace(/"/g, '""')}"`,
-        `"${(v.apt || '').replace(/"/g, '""')}"`,
-        `"${(v.plate || '').replace(/"/g, '""')}"`,
-        `"${(v.time || '').replace(/"/g, '""')}"`,
-        v.status === 'active' ? 'No Local' : 'Concluída',
-        `"${(v.checkoutTime || '').replace(/"/g, '""')}"`
+        escapeCsvCell(v.id),
+        escapeCsvCell(v.name || ''),
+        escapeCsvCell(v.role || ''),
+        escapeCsvCell(v.apt || ''),
+        escapeCsvCell(v.plate || ''),
+        escapeCsvCell(v.time || ''),
+        escapeCsvCell(v.status === 'active' ? 'No Local' : 'Concluída'),
+        escapeCsvCell(v.checkoutTime || '')
     ]);
 
     const csvContent = "\uFEFF" + [headers.join(";"), ...rows.map(r => r.join(";"))].join("\r\n");
@@ -754,26 +928,39 @@ function quickRegisterDelivery() {
     changeScreen('history');
 }
 
-function openQrZoomModal() {
+async function openQrZoomModal() {
     const modal = document.getElementById('modal-qr-zoom');
     const target = document.getElementById('zoom-qr-target');
     if (!modal || !target) return;
     target.innerHTML = '';
 
-    const phone = formatBrazilWhatsAppPhone(appState.resident.phone);
-    const message = encodeURIComponent(`Olá ${appState.resident.name}, estou na portaria do ${appState.resident.condo} para entrega no Ap ${appState.resident.apt}.`);
-    const qrText = `https://wa.me/${phone}?text=${message}`;
+    const qrText = appState.currentSimulatorQrUrl ||
+        (await buildHybridQrV2Url({
+            ownerId: 1,
+            phone: appState.resident.phone,
+            name: appState.resident.name,
+            isOffline: appState.resident.isOffline,
+            offlineMessage: appState.resident.offlineMessage
+        })) ||
+        buildDirectWhatsAppUrl({
+            phone: appState.resident.phone,
+            name: appState.resident.name,
+            condo: appState.resident.condo,
+            unitLabel: `Ap ${appState.resident.apt}`
+        });
+    const isEncrypted = qrText.includes('/scan/v2.');
 
     try {
         if (typeof QRCode !== 'undefined') {
             new QRCode(target, {
                 text: qrText,
-                width: 150,
-                height: 150,
+                width: 220,
+                height: 220,
                 colorDark: "#000000",
                 colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
+                correctLevel: isEncrypted ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.H
             });
+            fitQrNodesToBox(target);
         } else {
             renderQrUnavailable(target);
         }
@@ -1179,6 +1366,7 @@ document.addEventListener('change', (event) => {
     switch (target.dataset.change) {
         case 'saveOfflineCustomMsg': saveOfflineCustomMsg(target.value); break;
         case 'importBackupJson': importBackupJson(event); break;
+        case 'updatePrintableSheet': updatePrintableSheet(); break;
         default: break;
     }
 });

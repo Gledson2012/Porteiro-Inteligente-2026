@@ -113,6 +113,21 @@ object PhotoSaver {
         }
     }
 
+    fun hasInternalPhoto(context: Context, storedPath: String): Boolean {
+        return runCatching {
+            val path = Uri.parse(storedPath).path ?: return false
+            val source = File(path).canonicalFile
+            val photoDirectory = File(context.filesDir, PHOTO_DIR).canonicalFile
+            source.parentFile == photoDirectory && source.exists() && source.isFile
+        }.getOrDefault(false)
+    }
+
+    fun clearDisplayCache(context: Context) {
+        runCatching {
+            File(context.cacheDir, DISPLAY_DIR).deleteRecursively()
+        }
+    }
+
     fun deletePhoto(context: Context, photoPath: String) {
         try {
             val file = File(Uri.parse(photoPath).path ?: return).canonicalFile
