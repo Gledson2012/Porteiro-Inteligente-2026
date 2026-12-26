@@ -433,3 +433,49 @@ test('CRUD e ownership: usuários não acessam dados de outros', async () => {
     assert.ok(ownersBFinal.body.some(o => o.id === ownerB.body.id));
   });
 });
+
+test('Validação de limites: rejeita nomeCondominio/cep longos, placa longa e status inválido', async () => {
+  await withServer(async server => {
+    const token = await registerAndLogin(server, uniqueUsername('validacao'));
+    const headers = authHeader(token);
+
+    const longCondo = await request(
+      server,
+      'POST',
+      '/api/owners',
+      ownerPayload({ nomeCondominio: 'A'.repeat(257) }),
+      headers
+    );
+    assert.equal(longCondo.status, 400);
+
+    const longCep = await request(
+      server,
+      'POST',
+      '/api/owners',
+      ownerPayload({ cep: '1'.repeat(33) }),
+      headers
+    );
+    assert.equal(longCep.status, 400);
+
+    const owner = await request(server, 'POST', '/api/owners', ownerPayload(), headers);
+    assert.equal(owner.status, 201);
+
+    const invalidStatus = await request(
+      server,
+      'POST',
+      '/api/visits',
+      visitPayload({ ownerId: owner.body.id, status: 'INVALIDO' }),
+      headers
+    );
+    assert.equal(invalidStatus.status, 400);
+
+    const longPlate = await request(
+      server,
+      'POST',
+      '/api/visits',
+      visitPayload({ ownerId: owner.body.id, placa: 'A'.repeat(17) }),
+      headers
+    );
+    assert.equal(longPlate.status, 400);
+  });
+});
