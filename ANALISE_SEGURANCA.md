@@ -12,20 +12,19 @@
 - QR Codes legados sem payload criptográfico válido não são mais resolvidos por ID enumerável.
 - O menu Ajustes oferece exclusão da conta, moradores e visitas locais.
 
-## Verificação executada (2026-12-18)
+## Verificação executada (2026-12-26)
 
-- `npm --prefix backend test`: **21/21 pass, 0 fail, 0 skip** (com `better-sqlite3` nativo reconstruído e job `backend-tests` no CI).
-- `./gradlew testDebugUnitTest`: **79/79 pass, 0 fail, 0 skip** (15 suítes JVM).
+- `npm --prefix backend test`: **22/22 pass, 0 fail, 0 skip** (com `better-sqlite3` nativo reconstruído e job `backend-tests` no CI).
+- `./gradlew testDebugUnitTest`: **83/83 pass, 0 fail, 0 skip** (15 suítes JVM).
 - Endurecimentos aplicados nesta rodada:
-  - `decryptHybridPayload` exige `ownerId` presente e igual ao segmento da URL em payloads QR v2.
-  - `LocalDataCrypto.encryptText` não ignora mais textos puros que comecem por `"v1:"`.
-  - `SettingsViewModel.deleteAllData()` agora remove relatórios `.csv` e backups `.pib` remanescentes em `cacheDir`.
-  - `PhotoSaver.resolvePhotoUri` restringe leitura ao diretório `profile_photos` (defesa contra path traversal via backup).
-  - `ViaCepClient` valida 8 dígitos antes de montar a URL da consulta.
-  - `index.html` removeu o fallback para `api.qrserver.com`, evitando envio de telefone de moradores a serviço externo.
-  - Workflow de release exige APK assinado (`app-release.apk`) e publica como `PorteiroInteligente.apk`.
+  - `FileProvider` (`file_paths.xml`) restrito apenas aos subdiretórios `shared_images/`, `backups/` e `exports/`, removendo acesso à raiz de `cacheDir` e `filesDir`.
+  - `BackupManager` passou a emitir `PI_BACKUP_V3:` com identificador explícito de PRF PBKDF2 (mantendo leitura de `PI_BACKUP_V2:`) e valida os registros restaurados via DTOs anuláveis contra falhas de null-safety do Gson.
+  - `BiometricHelper` exige `BIOMETRIC_STRONG` no `BiometricManager` e no `PromptInfo.Builder`.
+  - `OwnerManagementViewModel.deleteOwner()` remove o arquivo de foto do morador em disco (`PhotoSaver.deletePhoto`).
+  - `backend/validators.js` passou a limitar `nomeCondominio` (256), `cep` (32) e `offlineMessage` (1000); `backend/server.js` foi modularizado em `qrCrypto.js`, `rateLimit.js`, `validators.js` e `scanView.js`.
+  - `SettingsViewModel.deleteAllData()` limpa `cacheDir/backups` e `cacheDir/exports` além dos arquivos legados `.csv`/`.pib`.
 - Riscos residuais: estado em memória por instância (sem Redis/WAF), JWT sem revogação,
-  `LEGACY_QR_KEY` e verificação do par de chaves de produção (fora do alcance dos testes locais).
+  `LEGACY_QR_KEY`, biometria ainda sem `CryptoObject` vinculado ao Keystore e verificação do par de chaves de produção (fora do alcance dos testes locais).
 
 ## Compatibilidade legada
 

@@ -108,14 +108,15 @@ app/
 │       ├── theme/                          # Color, Theme, Shape, Type
 │       ├── navigation/NavGraph.kt          # Bottom nav + rotas
 │       ├── components/
+│       │   ├── ConciergeComponents.kt      # Componentes visuais Concierge
 │       │   ├── VisitItem.kt                # Card de visita modular com placa
 │       │   └── ShimmerEffect.kt            # Skeleton loading
 │       ├── home/HomeScreen.kt + ViewModel
 │       ├── visit/VisitHistoryScreen.kt + ViewModel
 │       ├── visit/VisitRegistrationScreen.kt + ViewModel
-│       ├── owner/ProfileScreen.kt + ViewModels
+│       ├── owner/CadastroScreen.kt + OwnerManagementScreen.kt + QrCodeScreen.kt
 │       ├── scanner/ScannerScreen.kt + ViewModel
-│       └── settings/SettingsScreen.kt + ViewModel
+│       └── settings/SettingsScreen.kt + ViewModel + SettingsDialogs.kt
 └── src/main/res/
     ├── values/colors.xml, strings.xml, themes.xml
     └── values-night/themes.xml

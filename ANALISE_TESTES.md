@@ -31,19 +31,15 @@ Eles verificam:
 
 ## Lacunas conhecidas
 
-- **Migrações do Room executam no CI apenas em PRs.** `AppDatabaseMigrationTest` usa
+- **Migrações do Room executam no CI em PRs e tags `v*`.** `AppDatabaseMigrationTest` usa
   `MigrationTestHelper` e cobre 6→7, 7→9 e 6→9 em `androidTest`; o workflow
   `.github/workflows/android-build.yml` executa o job `instrumented-tests` (emulator API 34)
-  em `pull_request`, mas ainda não em `push` para `main`/tags.
+  em `pull_request` e em tags `v*`, mas ainda não em `push` direto para `main`.
 - **O codec QR está validado entre Kotlin e Node, mas não a chave de produção.** O fixture
   `backend/testdata/qr-v2-kotlin-fixture.json` foi gerado pela classe Kotlin real e o Node
   decifra via HTTP; usa um par descartável marcado `testOnly`. Falta verificar no deploy se a
   chave pública embarcada corresponde à `QR_PRIVATE_KEY` e testar o Keystore em dispositivo real.
-- **`BackupManagerTest` usa criptografia identidade (mock).** Ele valida o fluxo de importação, não o
-  formato criptográfico completo em um dispositivo real.
-- **Validação de campos/limites e ciclos de conta.** O novo teste cobre ownership/CRUD básico
-  (incluindo movimentação de visita e cascata), mas não valida limites de tamanho/status inválido
-  nem exclusão em massa/conta.
+- **Ciclos de conta em massa.** Ownership, CRUD e validação de limites (`nomeCondominio`, `cep`, `placa`, `status`) estão cobertos no backend; ainda faltam cenários de exclusão de conta/massa.
 - Ainda faltam testes de migração da senha legada, logout e exclusão de conta do `AuthRepository` em
   JVM (já existem testes instrumentados em androidTest).
 - Ainda faltam testes Compose/instrumentados de UI para navegação e seletor de arquivos.
@@ -57,9 +53,8 @@ Eles verificam:
 - [x] Teste de neutralização de fórmulas no relatório CSV.
 - [x] Teste de resposta uniforme de login no backend.
 
-## Concluído nesta rodada (2026-12-18)
+## Concluído nesta rodada (2026-12-26)
 
-- [x] Backend: **21/21 pass, 0 fail, 0 skip**, incluindo testes de DDD 55/RS, rejeição de `ownerId` ausente no QR v2, preservação de `dataCadastro`/`dataEntrada` em `PUT` e persistência de `placa`.
-- [x] Android (JVM): **79/79 pass, 0 fail, 0 skip** (15 suítes), com novos testes para DDD 55 no `ScannerViewModelTest` e limpeza de `.csv`/`.pib` no `SettingsViewModelTest`.
-- [x] Teste instrumentado adicionado em `LocalDataCryptoTest` para entradas iniciadas por `"v1:"`.
-- [x] Job `backend-tests` adicionado ao GitHub Actions (`.github/workflows/android-build.yml`).
+- [x] Backend: **22/22 pass, 0 fail, 0 skip**, incluindo novo teste de limites (`nomeCondominio`, `cep`, `placa`, `status` inválido) após modularização de `backend/server.js`.
+- [x] Android (JVM): **83/83 pass, 0 fail, 0 skip** (15 suítes), com novos testes em `BackupManagerTest` (round-trip real AES-GCM/PBKDF2 `PI_BACKUP_V3:`, compatibilidade `PI_BACKUP_V2:` e rejeição de JSON malformado), `OwnerManagementViewModelTest` (limpeza de foto órfã) e `SettingsViewModelTest` (limpeza de `backups/` e `exports/`).
+- [x] Job `instrumented-tests` habilitado também em tags `v*` no `.github/workflows/android-build.yml`.
