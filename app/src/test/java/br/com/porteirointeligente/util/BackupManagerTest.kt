@@ -174,4 +174,89 @@ class BackupManagerTest {
         val result = backupManager.restoreBackup(Uri.parse("content://teste"))
         assert(result) { "Expected true but got $result" }
     }
+
+    @Test
+    fun `restoreBackup with real PortableBackupCrypto v3 AES-GCM should decrypt and restore`() = runTest {
+        val plainJson = """
+            {
+                "version": 2,
+                "exportDate": "2026-12-26 09:00:00",
+                "owner": null,
+                "owners": [
+                    {
+                        "id": 7,
+                        "nome": "Ana Maria",
+                        "nomeCondominio": "Solar",
+                        "endereco": "Rua A, 10",
+                        "cep": "01000000",
+                        "apartamento": "101",
+                        "telefone": "55991234567",
+                        "qrCodePayload": "https://porteiro-inteligente-2026.vercel.app/scan/v2.7.abc",
+                        "dataCadastro": 1700000000000,
+                        "isOffline": false,
+                        "offlineMessage": ""
+                    }
+                ],
+                "visits": []
+            }
+        """.trimIndent()
+
+        val encrypted = PortableBackupCrypto.encrypt(plainJson, "SenhaForte123")
+        assert(encrypted != null && encrypted.startsWith(PortableBackupCrypto.PREFIX_V3))
+
+        coEvery { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(encrypted!!.toByteArray())
+        assert(backupManager.restoreBackup(Uri.parse("content://v3"), "SenhaForte123"))
+
+        coEvery { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(encrypted.toByteArray())
+        assert(!backupManager.restoreBackup(Uri.parse("content://v3"), "SenhaErrada123"))
+    }
+
+    @Test
+    fun `restoreBackup keeps compatibility with legacy PortableBackupCrypto v2`() = runTest {
+        val plainJson = """{"version":2,"owners":[],"visits":[]}"""
+        val encryptedV2 = PortableBackupCrypto.encryptV2ForTest(plainJson, "SenhaLegada123")
+        assert(encryptedV2 != null && encryptedV2.startsWith(PortableBackupCrypto.PREFIX_V2))
+
+        coEvery { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(encryptedV2!!.toByteArray())
+        assert(backupManager.restoreBackup(Uri.parse("content://v2"), "SenhaLegada123"))
+    }
+
+    @Test
+    fun `restoreBackup rejects malformed JSON with null required fields or invalid visit status`() = runTest {
+        val missingOwnerName = """
+            {
+                "version": 2,
+                "owners": [
+                    {
+                        "id": 1,
+                        "nome": null,
+                        "endereco": "Rua 1",
+                        "apartamento": "42",
+                        "telefone": "11999998888"
+                    }
+                ],
+                "visits": []
+            }
+        """.trimIndent()
+        coEvery { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(missingOwnerName.toByteArray())
+        assert(!backupManager.restoreBackup(Uri.parse("content://null-name")))
+
+        val invalidStatus = """
+            {
+                "version": 2,
+                "owners": [],
+                "visits": [
+                    {
+                        "id": 1,
+                        "nome": "Visitante",
+                        "apartamento": "42",
+                        "dataEntrada": 1700000000000,
+                        "status": "STATUS_INEXISTENTE"
+                    }
+                ]
+            }
+        """.trimIndent()
+        coEvery { contentResolver.openInputStream(any()) } returns ByteArrayInputStream(invalidStatus.toByteArray())
+        assert(!backupManager.restoreBackup(Uri.parse("content://invalid-status")))
+    }
 }

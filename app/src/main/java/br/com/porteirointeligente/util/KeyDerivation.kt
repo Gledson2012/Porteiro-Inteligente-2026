@@ -11,15 +11,25 @@ object KeyDerivation {
     private const val KEY_LENGTH_BITS = 256
     private const val SALT_LENGTH_BYTES = 16
 
+    const val ALGORITHM_SHA256 = "PBKDF2WithHmacSHA256"
+    const val ALGORITHM_SHA1 = "PBKDF2WithHmacSHA1"
+
     fun newSalt(): ByteArray = ByteArray(SALT_LENGTH_BYTES).also(SecureRandom()::nextBytes)
 
-    fun derive(password: CharArray, salt: ByteArray): ByteArray {
-        val factory = try {
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        } catch (_: Exception) {
-            // Compatibilidade com provedores criptográficos antigos do Android.
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
-        }
+    fun defaultAlgorithm(): String = try {
+        SecretKeyFactory.getInstance(ALGORITHM_SHA256)
+        ALGORITHM_SHA256
+    } catch (_: Exception) {
+        // Compatibilidade com provedores criptográficos antigos do Android.
+        ALGORITHM_SHA1
+    }
+
+    fun derive(
+        password: CharArray,
+        salt: ByteArray,
+        algorithm: String = defaultAlgorithm()
+    ): ByteArray {
+        val factory = SecretKeyFactory.getInstance(algorithm)
         val spec = PBEKeySpec(password, salt, ITERATIONS, KEY_LENGTH_BITS)
         return try {
             factory.generateSecret(spec).encoded

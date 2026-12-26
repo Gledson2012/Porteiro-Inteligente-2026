@@ -11,6 +11,7 @@ import br.com.porteirointeligente.data.local.entity.OwnerEntity
 import br.com.porteirointeligente.data.local.entity.VisitEntity
 import br.com.porteirointeligente.domain.model.Owner
 import br.com.porteirointeligente.domain.model.Visit
+import br.com.porteirointeligente.domain.model.VisitStatus
 import com.google.gson.GsonBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -64,7 +65,8 @@ class BackupManager @Inject constructor(
         val encryptedBackup = PortableBackupCrypto.encrypt(jsonString, passphrase)
             ?: throw IllegalStateException("Não foi possível criptografar o backup")
         val fileName = "Backup_Porteiro_${SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date())}.pib"
-        val file = File(context.cacheDir, fileName)
+        val backupsDir = File(context.cacheDir, "backups").apply { mkdirs() }
+        val file = File(backupsDir, fileName)
 
         try {
             FileOutputStream(file).use { it.write(encryptedBackup.toByteArray(StandardCharsets.UTF_8)) }
@@ -101,23 +103,29 @@ class BackupManager @Inject constructor(
             val reader = BufferedReader(InputStreamReader(inputStream))
             val jsonString = reader.use { it.readText() }
 
-            val decryptedJson = if (jsonString.startsWith(PortableBackupCrypto.PREFIX)) {
-                PortableBackupCrypto.decrypt(jsonString, passphrase) ?: return false
-            } else {
-                // Compatibilidade com backups antigos do mesmo aparelho e JSON legado.
-                cryptoUtil.decrypt(jsonString)
-                    ?: jsonString.takeIf { it.trimStart().startsWith("{") }
-                    ?: return false
+            val decryptedJson = when {
+                jsonString.startsWith(PortableBackupCrypto.PREFIX_V3) ||
+                    jsonString.startsWith(PortableBackupCrypto.PREFIX_V2) -> {
+                    PortableBackupCrypto.decrypt(jsonString, passphrase) ?: return false
+                }
+                else -> {
+                    // Compatibilidade com backups antigos do mesmo aparelho e JSON legado.
+                    cryptoUtil.decrypt(jsonString)
+                        ?: jsonString.takeIf { it.trimStart().startsWith("{") }
+                        ?: return false
+                }
             }
-            val backup = gson.fromJson(decryptedJson, BackupData::class.java) ?: return false
-            val visitsToRestore = backup.visits ?: return false
+            val rawBackup = gson.fromJson(decryptedJson, RawBackupData::class.java) ?: return false
+            val rawVisits = rawBackup.visits ?: return false
 
-            // Insere os moradores recuperados (suporta versão 2+ com múltiplos owners)
-            val ownersToRestore = if (backup.version >= 2 && !backup.owners.isNullOrEmpty()) {
-                backup.owners.orEmpty()
+            val rawOwners = if ((rawBackup.version ?: 1) >= 2 && !rawBackup.owners.isNullOrEmpty()) {
+                rawBackup.owners
             } else {
-                backup.owner?.let { listOf(it) } ?: emptyList()
+                rawBackup.owner?.let { listOf(it) } ?: emptyList()
             }
+
+            val ownersToRestore = rawOwners.map { it?.toValidOwner() ?: return false }
+            val visitsToRestore = rawVisits.map { it?.toValidVisit() ?: return false }
 
             // A substituição ocorre em uma única transação; falhas não apagam o banco atual.
             localDataStore.replaceAll(
@@ -132,21 +140,134 @@ class BackupManager @Inject constructor(
         }
     }
 
+    private data class RawBackupData(
+        val version: Int? = null,
+        val exportDate: String? = null,
+        val owner: RawOwner? = null,
+        val owners: List<RawOwner?>? = null,
+        val visits: List<RawVisit?>? = null
+    )
+
+    private data class RawOwner(
+        val id: Long? = null,
+        val nome: String? = null,
+        val nomeCondominio: String? = null,
+        val endereco: String? = null,
+        val cep: String? = null,
+        val apartamento: String? = null,
+        val telefone: String? = null,
+        val photoUri: String? = null,
+        val qrCodePayload: String? = null,
+        val dataCadastro: Long? = null,
+        val isOffline: Boolean? = null,
+        val offlineMessage: String? = null,
+        val offlineUntil: Long? = null
+    ) {
+        fun toValidOwner(): Owner? {
+            val validNome = nome?.takeIf { it.isNotBlank() && it.length <= 256 } ?: return null
+            val validEndereco = endereco?.takeIf { it.length <= 512 } ?: return null
+            val validApartamento = apartamento?.takeIf { it.length <= 128 } ?: return null
+            val validTelefone = telefone?.takeIf { it.isNotBlank() && it.length <= 64 } ?: return null
+            val validQr = qrCodePayload?.takeIf { it.length <= 4096 } ?: ""
+            return Owner(
+                id = id?.takeIf { it >= 0L } ?: 0L,
+                nome = validNome,
+                nomeCondominio = nomeCondominio?.take(256) ?: "",
+                endereco = validEndereco,
+                cep = cep?.take(32) ?: "",
+                apartamento = validApartamento,
+                telefone = validTelefone,
+                photoUri = photoUri?.take(4096),
+                qrCodePayload = validQr,
+                dataCadastro = dataCadastro ?: System.currentTimeMillis(),
+                isOffline = isOffline ?: false,
+                offlineMessage = offlineMessage?.take(1000) ?: "",
+                offlineUntil = offlineUntil
+            )
+        }
+    }
+
+    private data class RawVisit(
+        val id: Long? = null,
+        val ownerId: Long? = null,
+        val nome: String? = null,
+        val documento: String? = null,
+        val apartamento: String? = null,
+        val telefone: String? = null,
+        val motivo: String? = null,
+        val dataEntrada: Long? = null,
+        val dataSaida: Long? = null,
+        val status: String? = null,
+        val placa: String? = null
+    ) {
+        fun toValidVisit(): Visit? {
+            val validNome = nome?.takeIf { it.isNotBlank() && it.length <= 256 } ?: return null
+            val validApartamento = apartamento?.takeIf { it.isNotBlank() && it.length <= 128 } ?: return null
+            val validDataEntrada = dataEntrada?.takeIf { it > 0L } ?: return null
+            val rawStatus = status
+            val validStatus = if (rawStatus == null) {
+                VisitStatus.ENTRADA_REGISTRADA
+            } else {
+                runCatching { VisitStatus.valueOf(rawStatus) }.getOrNull() ?: return null
+            }
+            return Visit(
+                id = id?.takeIf { it >= 0L } ?: 0L,
+                ownerId = ownerId?.takeIf { it > 0L },
+                nome = validNome,
+                documento = documento?.take(256) ?: "",
+                apartamento = validApartamento,
+                telefone = telefone?.take(64) ?: "",
+                motivo = motivo?.take(256) ?: "",
+                dataEntrada = validDataEntrada,
+                dataSaida = dataSaida?.takeIf { it > 0L },
+                status = validStatus,
+                placa = placa?.trim()?.takeIf { it.isNotBlank() }?.take(16)
+            )
+        }
+    }
+
     companion object {
         const val MIN_PASSPHRASE_LENGTH = 8
     }
 }
 
 /**
- * Formato portátil de backup: salt e IV aleatórios + AES/GCM derivado de uma senha
- * escolhida pelo usuário. A senha nunca é gravada no dispositivo nem no arquivo.
+ * Formato portátil de backup: PRF explícita (v3), salt e IV aleatórios + AES/GCM derivado
+ * de uma senha escolhida pelo usuário. A senha nunca é gravada no dispositivo nem no arquivo.
  */
-private object PortableBackupCrypto {
-    const val PREFIX = "PI_BACKUP_V2:"
+internal object PortableBackupCrypto {
+    const val PREFIX_V3 = "PI_BACKUP_V3:"
+    const val PREFIX_V2 = "PI_BACKUP_V2:"
+    private const val PRF_SHA256: Byte = 1
+    private const val PRF_SHA1: Byte = 2
+    private const val SALT_LENGTH = 16
     private const val IV_LENGTH = 12
     private const val TAG_LENGTH = 128
 
     fun encrypt(plainText: String, passphrase: String): String? {
+        return try {
+            val algorithm = KeyDerivation.defaultAlgorithm()
+            val prfByte = when (algorithm) {
+                KeyDerivation.ALGORITHM_SHA256 -> PRF_SHA256
+                KeyDerivation.ALGORITHM_SHA1 -> PRF_SHA1
+                else -> return null
+            }
+            val salt = KeyDerivation.newSalt()
+            val key = SecretKeySpec(
+                KeyDerivation.derive(passphrase.toCharArray(), salt, algorithm),
+                "AES"
+            )
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val encrypted = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
+            val payload = byteArrayOf(prfByte) + salt + cipher.iv + encrypted
+            PREFIX_V3 + KeyDerivation.encode(payload)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    internal fun encryptV2ForTest(plainText: String, passphrase: String): String? {
         return try {
             val salt = KeyDerivation.newSalt()
             val key = SecretKeySpec(
@@ -157,7 +278,7 @@ private object PortableBackupCrypto {
             cipher.init(Cipher.ENCRYPT_MODE, key)
             val encrypted = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
             val payload = salt + cipher.iv + encrypted
-            PREFIX + KeyDerivation.encode(payload)
+            PREFIX_V2 + KeyDerivation.encode(payload)
         } catch (_: Exception) {
             null
         }
@@ -166,15 +287,31 @@ private object PortableBackupCrypto {
     fun decrypt(value: String, passphrase: String?): String? {
         if (passphrase.isNullOrBlank()) return null
         return try {
-            val payload = KeyDerivation.decode(value.removePrefix(PREFIX))
-            val saltLength = 16
-            require(payload.size > saltLength + IV_LENGTH)
-            val salt = payload.copyOfRange(0, saltLength)
-            val ivStart = saltLength
+            val (algorithm, payload, offset) = when {
+                value.startsWith(PREFIX_V3) -> {
+                    val decoded = KeyDerivation.decode(value.removePrefix(PREFIX_V3))
+                    require(decoded.size > 1 + SALT_LENGTH + IV_LENGTH)
+                    val alg = when (decoded[0]) {
+                        PRF_SHA256 -> KeyDerivation.ALGORITHM_SHA256
+                        PRF_SHA1 -> KeyDerivation.ALGORITHM_SHA1
+                        else -> return null
+                    }
+                    Triple(alg, decoded, 1)
+                }
+                value.startsWith(PREFIX_V2) -> {
+                    val decoded = KeyDerivation.decode(value.removePrefix(PREFIX_V2))
+                    require(decoded.size > SALT_LENGTH + IV_LENGTH)
+                    Triple(KeyDerivation.defaultAlgorithm(), decoded, 0)
+                }
+                else -> return null
+            }
+
+            val salt = payload.copyOfRange(offset, offset + SALT_LENGTH)
+            val ivStart = offset + SALT_LENGTH
             val iv = payload.copyOfRange(ivStart, ivStart + IV_LENGTH)
             val encrypted = payload.copyOfRange(ivStart + IV_LENGTH, payload.size)
             val key = SecretKeySpec(
-                KeyDerivation.derive(passphrase.toCharArray(), salt),
+                KeyDerivation.derive(passphrase.toCharArray(), salt, algorithm),
                 "AES"
             )
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")

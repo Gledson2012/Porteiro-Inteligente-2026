@@ -213,6 +213,8 @@ class SettingsViewModel @Inject constructor(
                 runCatching { File(context.filesDir, "profile_photos").deleteRecursively() }
                 runCatching { File(context.cacheDir, "profile_photos_display").deleteRecursively() }
                 runCatching { File(context.cacheDir, "shared_images").deleteRecursively() }
+                runCatching { File(context.cacheDir, "backups").deleteRecursively() }
+                runCatching { File(context.cacheDir, "exports").deleteRecursively() }
                 runCatching {
                     context.cacheDir.listFiles()?.forEach { file ->
                         if (file.isFile && (file.name.endsWith(".csv") || file.name.endsWith(".pib"))) {

@@ -68,7 +68,8 @@ object VisitReportExporter {
 
         val csvContent = generateCsv(visits)
         val fileName = "Relatorio_Visitas_${newFileNameFormatter().format(Date())}.csv"
-        val file = File(context.cacheDir, fileName)
+        val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val file = File(exportsDir, fileName)
 
         FileOutputStream(file).use { output ->
             output.write(csvContent.toByteArray(StandardCharsets.UTF_8))

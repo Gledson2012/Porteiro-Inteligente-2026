@@ -1,21 +1,24 @@
 package br.com.porteirointeligente.ui.owner
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.porteirointeligente.data.repository.OwnerRepository
 import br.com.porteirointeligente.domain.model.Owner
 import br.com.porteirointeligente.util.OwnerSelectionManager
+import br.com.porteirointeligente.util.PhotoSaver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class OwnerManagementViewModel @Inject constructor(
     private val ownerRepository: OwnerRepository,
-    private val ownerSelectionManager: OwnerSelectionManager
+    private val ownerSelectionManager: OwnerSelectionManager,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<OwnerUIState>(OwnerUIState.Loading)
@@ -42,6 +45,9 @@ class OwnerManagementViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 ownerRepository.deleteOwner(owner)
+                owner.photoUri?.let { photoPath ->
+                    runCatching { PhotoSaver.deletePhoto(context, photoPath) }
+                }
                 if (ownerSelectionManager.getSelectedOwnerId() == owner.id) {
                     runCatching { ownerSelectionManager.clearSelection() }
                 }

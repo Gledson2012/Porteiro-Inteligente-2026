@@ -168,6 +168,8 @@ class SettingsViewModelTest {
         val cacheDir = java.io.File(tempDir, "cache").apply { mkdirs() }
         val csvFile = java.io.File(cacheDir, "Relatorio_Visitas_20261218_1200.csv").apply { writeText("csv") }
         val pibFile = java.io.File(cacheDir, "Backup_Porteiro_20261218_1200.pib").apply { writeText("pib") }
+        val exportsCsv = java.io.File(java.io.File(cacheDir, "exports").apply { mkdirs() }, "Relatorio.csv").apply { writeText("csv") }
+        val backupsPib = java.io.File(java.io.File(cacheDir, "backups").apply { mkdirs() }, "Backup.pib").apply { writeText("pib") }
         val otherFile = java.io.File(cacheDir, "keep.tmp").apply { writeText("tmp") }
 
         try {
@@ -191,6 +193,8 @@ class SettingsViewModelTest {
             }
             assert(!csvFile.exists()) { "Expected cached CSV report to be deleted" }
             assert(!pibFile.exists()) { "Expected cached PIB backup to be deleted" }
+            assert(!exportsCsv.exists()) { "Expected exports/ CSV report to be deleted" }
+            assert(!backupsPib.exists()) { "Expected backups/ PIB backup to be deleted" }
             assert(otherFile.exists()) { "Unrelated cache files should remain untouched" }
         } finally {
             tempDir.deleteRecursively()
